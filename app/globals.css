@@ -182,19 +182,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   touch-action: pan-y;
   background: radial-gradient(ellipse at 51% 45%, #f7ede4 22%, #f0e4d8 68%, #e5d9cd);
 }
-.opening-art {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, transparent 10%, #000 13%);
-}
-.opening-artwork {
-  position: absolute;
-  inset: 0;
-  background: url('/campaign/panda-reference.jpg') center / 100% 100% no-repeat;
-  /* Leave the reference’s UI out of the artwork. The live links sit above it. */
-  mask-image: linear-gradient(to bottom, #000 65%, transparent 71%), linear-gradient(to right, transparent 21%, #000 31%);
-}
+.opening-art { position: absolute; inset: 0; pointer-events: none; }
+.opening-art img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .campaign-opening .header {
   height: 6.7vw;
 }
@@ -232,23 +221,23 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .opening-progress button[aria-current]::before, .opening-progress button:hover::before { background: #151210; }
 
 @media (max-width: 699px) {
-  .campaign-opening { aspect-ratio: auto; height: clamp(510px, 145vw, 670px); }
-  .campaign-opening .header { height: 95px; }
+  .campaign-opening {
+    aspect-ratio: auto;
+    min-height: clamp(500px, 129vw, 760px);
+    height: auto;
+    padding-bottom: clamp(48px, 12vw, 78px);
+    background: linear-gradient(#e9ddd1, #f1e5d9 63%, #eee2d6);
+  }
+  .campaign-opening .header { height: 90px; }
   .campaign-opening .header nav { font-size: 15px; }
   .campaign-opening .utilities { gap: 14px; margin-right: 0; }
   .campaign-opening .utilities svg { width: 23px; height: 23px; }
-  .opening-art { top: 95px; bottom: auto; height: clamp(275px, 82vw, 405px); overflow: hidden; mask-image: linear-gradient(transparent 10%, #000 14%, #000 90%, transparent); }
-  .opening-artwork {
-    left: 50%;
-    right: auto;
-    height: 100%;
-    aspect-ratio: 16 / 9;
-    transform: translateX(-53%);
-  }
-  .opening-controls { bottom: 5%; left: 6%; }
+  .opening-art { position: relative; inset: auto; display: block; width: 100%; margin: 24px auto 5px; }
+  .opening-art img { height: auto; }
+  .opening-controls { position: relative; inset: auto; margin: 6px 0 0 4.65%; }
   .opening-eyebrow { margin-bottom: 8px; }
   .opening-pair { font-size: clamp(26px, 7vw, 37px); }
   .opening-pair span { gap: 12px; }
-  .opening-progress { margin-top: 14px; gap: 8px; }
-  .opening-progress button { width: 36px; min-height: 36px; }
+  .opening-progress { margin-top: 14px; gap: 6px; }
+  .opening-progress button { width: 33px; min-height: 36px; }
 }

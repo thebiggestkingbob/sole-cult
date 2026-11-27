@@ -7,9 +7,12 @@ export default function CampaignOpening({ onEnquire, onSelect }: {
   onSelect: (index: number) => void;
 }) {
   return <>
-    <div className="opening-art" role="img" aria-label="Black and white Nike Dunk Low floating in front of sculptural ivory, chrome and black SOLE CULT lettering">
-      <div className="opening-artwork" />
-    </div>
+    <picture className="opening-art">
+      <source media="(max-width: 699px)" srcSet="/campaign/panda-campaign-mobile.webp" width={1280} height={634} />
+      {/* The editorial artwork is already sized and encoded for each layout. */}
+      <img src="/campaign/panda-campaign.webp" width={1280} height={720} fetchPriority="high"
+        alt="Black and white Nike Dunk Low floating in front of sculptural ivory, chrome and black SOLE CULT lettering" />
+    </picture>
     <div className="opening-controls">
       <p className="opening-eyebrow">Next up</p>
       <h1><button className="opening-pair" aria-label={`Enquire about ${featuredPair}`} onClick={onEnquire}>

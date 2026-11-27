@@ -41,4 +41,4 @@ For enquiries, configure `SOLE_CULT_ENQUIRY_URL` and `SOLE_CULT_ENQUIRY_TOKEN` f
 
 ## Reference landing
 
-The opening uses the supplied editorial Panda artwork, with the original UI masked and replaced by live storefront navigation and accessible campaign controls. Its product link opens a Panda enquiry. The Panda is not a verified catalogue item. Selecting a catalogue product opens the existing interactive WebGL showroom and displays that listing’s real catalogue information and verified-media status.
+The opening uses the supplied editorial Panda artwork, with the original UI removed from the artwork and rebuilt as live storefront navigation and accessible campaign controls. Its product link opens a Panda enquiry. The Panda is not a verified catalogue item. Selecting a catalogue product opens the existing interactive WebGL showroom and displays that listing’s real catalogue information and verified-media status.
