@@ -173,3 +173,82 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .campaign-controls { bottom: 3%; }
   .product-section { padding-top: 28px; }
 }
+
+.campaign-opening {
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  color: #0c0b09;
+  touch-action: pan-y;
+  background: radial-gradient(ellipse at 51% 45%, #f7ede4 22%, #f0e4d8 68%, #e5d9cd);
+}
+.opening-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent 10%, #000 13%);
+}
+.opening-artwork {
+  position: absolute;
+  inset: 0;
+  background: url('/campaign/panda-reference.jpg') center / 100% 100% no-repeat;
+  /* Leave the reference’s UI out of the artwork. The live links sit above it. */
+  mask-image: linear-gradient(to bottom, #000 65%, transparent 71%), linear-gradient(to right, transparent 21%, #000 31%);
+}
+.campaign-opening .header {
+  height: 6.7vw;
+}
+.campaign-opening .header nav { font-size: clamp(13px, 1.23vw, 20px); }
+.campaign-opening .utilities { gap: 2vw; margin-right: -.3vw; }
+.campaign-opening .utilities svg { width: clamp(18px, 1.83vw, 29px); height: clamp(18px, 1.83vw, 29px); }
+.opening-controls {
+  position: absolute;
+  bottom: 7.85%;
+  left: 4.65%;
+  z-index: 2;
+}
+.opening-eyebrow {
+  margin: 0 0 .82vw;
+  font-size: clamp(11px, .91vw, 16px);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.opening-controls h1 { margin: 0; font-weight: 400; line-height: 1.16; }
+.opening-pair {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: clamp(20px, 2.36vw, 44px);
+  letter-spacing: -.024em;
+  line-height: inherit;
+}
+.opening-pair span { display: inline-flex; align-items: baseline; gap: .9vw; }
+.opening-pair svg { width: 1.04em; height: .83em; align-self: center; }
+.opening-progress { display: flex; gap: .44vw; margin-top: 2.32vw; }
+.opening-progress button { width: clamp(26px, 2.64vw, 48px); min-height: 29px; background: none; border: 0; padding: 0; }
+.opening-progress button::before { display: block; height: 2px; background: #a89b90; content: ''; }
+.opening-progress button[aria-current]::before, .opening-progress button:hover::before { background: #151210; }
+
+@media (max-width: 699px) {
+  .campaign-opening { aspect-ratio: auto; height: clamp(510px, 145vw, 670px); }
+  .campaign-opening .header { height: 95px; }
+  .campaign-opening .header nav { font-size: 15px; }
+  .campaign-opening .utilities { gap: 14px; margin-right: 0; }
+  .campaign-opening .utilities svg { width: 23px; height: 23px; }
+  .opening-art { top: 95px; bottom: auto; height: clamp(275px, 82vw, 405px); overflow: hidden; mask-image: linear-gradient(transparent 10%, #000 14%, #000 90%, transparent); }
+  .opening-artwork {
+    left: 50%;
+    right: auto;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    transform: translateX(-53%);
+  }
+  .opening-controls { bottom: 5%; left: 6%; }
+  .opening-eyebrow { margin-bottom: 8px; }
+  .opening-pair { font-size: clamp(26px, 7vw, 37px); }
+  .opening-pair span { gap: 12px; }
+  .opening-progress { margin-top: 14px; gap: 8px; }
+  .opening-progress button { width: 36px; min-height: 36px; }
+}

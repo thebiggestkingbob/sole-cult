@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X }
 import { displayName, products, zar } from '@/data/products';
 import HeroScene from './hero-scene';
 import EnquiryForm from './enquiry-form';
+import CampaignOpening, { featuredPair } from './campaign-opening';
 import type { Delivery } from './store-settings';
 
 type BagItem = { id: string; size: string; quantity: number };
@@ -16,6 +17,8 @@ const panelTitles = { search: 'Search', account: 'Account', bag: 'Shopping bag',
 
 export default function Shop({ delivery, acceptsEnquiries }: { delivery: Delivery | null; acceptsEnquiries: boolean }) {
   const [selection, setSelection] = useState({ index: 0, brand: '', outgoing: null as number | null, pulse: 0, direction: 1 });
+  const [opening, setOpening] = useState(true);
+  const [enquiryModel, setEnquiryModel] = useState('');
   const [eligible, setEligible] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const lastSwipe = useRef(0);
@@ -63,6 +66,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   }, [outgoing, pulse]);
 
   const choose = useCallback((destination: number, turn = 1, relative = false, filter?: string) => {
+    setOpening(false);
     setSelection(previous => {
       const nextBrand = filter ?? previous.brand;
       const available = products.flatMap((product, i) => !nextBrand || product.brand === nextBrand ? [i] : []);
@@ -101,20 +105,38 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   const bagTotal = orderableLines.reduce((total, line) => total + line.product.price * line.quantity, 0);
   const bagMessage = 'Hello SOLE CULT, I would like to enquire about these items: ' + orderableLines
     .map(line => `${line.product.name} (${line.product.color}), EU ${line.size} × ${line.quantity}`).join(', ') + '. Please confirm availability.';
-  const generalEnquiry = orderBase + encodeURIComponent('Hello SOLE CULT, I’m looking for a pair you don’t currently list.');
+  const generalEnquiry = orderBase + encodeURIComponent(enquiryModel
+    ? `Hello SOLE CULT, I’m interested in the ${enquiryModel} in your campaign. Could you confirm availability and pricing?`
+    : 'Hello SOLE CULT, I’m looking for a pair you don’t currently list.');
+  function openEnquiry(model = '') {
+    setEnquiryModel(model);
+    setPanel('enquiry');
+  }
   const emptyResults = <div className="empty-results">
     <p>No sneakers found.</p>
     <button type="button" className="whatsapp" onClick={() => { setQuery(''); choose(index, 1, false, ''); }}>Reset filters</button>
-    <button type="button" className="primary" onClick={() => setPanel('enquiry')}>Can’t find your pair?</button>
+    <button type="button" className="primary" onClick={() => openEnquiry()}>Can’t find your pair?</button>
   </div>;
   const searchResults = products.filter(p => (p.name + ' ' + p.color).toLowerCase().includes(query.trim().toLowerCase()));
 
   return <main className="site">
-    <section className="campaign" aria-label="SOLE CULT sneaker showroom">
+    <section className={`campaign${opening ? ' campaign-opening' : ''}`} aria-label="SOLE CULT sneaker showroom"
+      onTouchStart={event => {
+        if (opening) touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onTouchEnd={event => {
+        if (!opening || !touchStart.current) return;
+        const start = touchStart.current;
+        touchStart.current = null;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        if (Math.abs(dx) >= 40 && Math.abs(dx) >= 1.35 * Math.abs(touch.clientY - start.y)) choose(dx < 0 ? 3 : 0, dx < 0 ? 1 : -1, false, '');
+      }}>
       <header className="header">
-        <Link className="logo" href="/" aria-label="SOLE CULT home">SOLE CULT</Link>
+        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => setOpening(true)}>SOLE CULT</Link>
         <nav aria-label="Main navigation">
-          <Link href="/" aria-current="page">Shop</Link>
+          <Link href="/" aria-current="page" onClick={() => setOpening(true)}>Shop</Link>
           <Link href="/about">About</Link>
         </nav>
         <div className="utilities">
@@ -124,6 +146,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         </div>
       </header>
 
+      {opening ? <CampaignOpening onEnquire={() => openEnquiry(featuredPair)} onSelect={destination => choose(destination, 1, false, '')} /> : <>
       <HeroScene pulse={pulse} />
       <div className="shoe-stage" data-direction={direction} data-moving={outgoing !== null}>
         {current.media && <div className="ground-shadow" />}
@@ -165,6 +188,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
           <button aria-label="Next shoe" disabled={visibleProducts.length < 2} onClick={() => choose(1, 1, true)}><ArrowRight size={20} /></button>
         </div>
       </div>
+      </>}
     </section>
 
     <section className="brand-bar" aria-label="Shop by brand">
@@ -174,10 +198,10 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
           {brands.map(option => <option key={option}>{option}</option>)}
         </select>
       </label>
-      <button type="button" className="whatsapp" onClick={() => setPanel('enquiry')}>Can’t find your pair?</button>
+      <button type="button" className="whatsapp" onClick={() => openEnquiry()}>Can’t find your pair?</button>
     </section>
 
-    <section className="product-section" id="details" ref={details} tabIndex={-1} aria-label="Product details">
+    {!opening && <section className="product-section" id="details" ref={details} tabIndex={-1} aria-label="Product details">
       <div className="product-copy">
         <h2>{displayName(current)}</h2>
         <p>{current.color}</p>
@@ -202,7 +226,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         }}>Add to bag</button>}
         <a className="whatsapp" href={orderBase + encodeURIComponent(orderMessage)} target="_blank" rel="noreferrer">{current.media ? 'Order on WhatsApp' : 'Enquire about this pair on WhatsApp'}</a>
       </div>
-    </section>
+    </section>}
 
     <section className="collection" aria-label="Sneaker catalogue">
       {visibleProducts.map(product => {
@@ -230,8 +254,9 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         <ul className="search-results">{searchResults.map(product => <li key={product.id}><button onClick={() => { choose(products.indexOf(product), 1, false, brand === product.brand ? brand : ''); setPanel(null); }}>{product.name}<small>{product.color}</small></button></li>)}</ul>
         {!searchResults.length && emptyResults}
       </>}
-      {panel === 'enquiry' && (acceptsEnquiries ? <EnquiryForm orderBase={orderBase} /> : <>
-        <p>Online enquiries are temporarily unavailable. Send a photo or link, your shoe size and sizing system, and your name on WhatsApp.</p>
+      {panel === 'enquiry' && (acceptsEnquiries ? <EnquiryForm orderBase={orderBase} model={enquiryModel} /> : <>
+        {enquiryModel && <p><strong>{enquiryModel}</strong></p>}
+        <p>{enquiryModel ? 'Ask us to confirm availability, sizing and pricing on WhatsApp.' : 'Online enquiries are temporarily unavailable. Send a photo or link, your shoe size and sizing system, and your name on WhatsApp.'}</p>
         <a className="primary" href={generalEnquiry} target="_blank" rel="noreferrer">Enquire on WhatsApp</a>
       </>)}
       {panel === 'checkout' && <>

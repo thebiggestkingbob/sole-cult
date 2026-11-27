@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 
-export default function EnquiryForm({ orderBase }: { orderBase: string }) {
+export default function EnquiryForm({ orderBase, model }: { orderBase: string; model: string }) {
   const [channel, setChannel] = useState('email');
   const [status, setStatus] = useState<'idle' | 'sending' | 'error' | 'success'>('idle');
   const [error, setError] = useState('');
@@ -30,7 +30,7 @@ export default function EnquiryForm({ orderBase }: { orderBase: string }) {
     <label>Sneaker photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.heic,.heif" /></label>
     <small>JPEG, PNG, WebP, HEIC, HEIF or AVIF, up to 3 MB.</small>
     <label>Product link <input name="link" type="url" inputMode="url" maxLength={1000} /></label>
-    <label>Model or colourway (optional) <input name="model" maxLength={120} /></label>
+    <label>Model or colourway (optional) <input name="model" defaultValue={model} maxLength={120} /></label>
     <div className="enquiry-size">
       <label>Size system <select name="system" defaultValue="EU"><option>EU</option><option>UK</option><option>US Men</option><option>US Women</option><option>US Kids</option></select></label>
       <label>Shoe size <input name="size" required maxLength={12} placeholder="42" /></label>

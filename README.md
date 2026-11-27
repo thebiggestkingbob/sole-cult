@@ -38,3 +38,7 @@ The catalogue keeps all seven existing listings and prices. Every current listin
 Set the delivery area and limits from the store’s actual policy in `SOLE_CULT_DELIVERY_AREA` and `SOLE_CULT_DELIVERY_LIMITS`. An eligible checkout summary adds R0 delivery. The existing WhatsApp handoff still requires staff to confirm address eligibility and availability before payment. This storefront has no online payment integration.
 
 For enquiries, configure `SOLE_CULT_ENQUIRY_URL` and `SOLE_CULT_ENQUIRY_TOKEN` for an approved private HTTPS service accessible by SOLE CULT staff. It receives authenticated multipart requests with `name`, `channel`, `contact`, `system`, `size`, optional `model`, `notes`, `link`, and an optional validated `photo`. The service must keep the data and photos private, restrict retrieval to staff, and respond with HTTP 2xx and `{"received":true}` only after saving or privately delivering the request. The storefront does not persist or expose uploads. With no inbox configured, shoppers can send their photo or link directly through the existing WhatsApp contact.
+
+## Reference landing
+
+The opening uses the supplied editorial Panda artwork, with the original UI masked and replaced by live storefront navigation and accessible campaign controls. Its product link opens a Panda enquiry. The Panda is not a verified catalogue item. Selecting a catalogue product opens the existing interactive WebGL showroom and displays that listing’s real catalogue information and verified-media status.
