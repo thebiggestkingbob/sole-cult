@@ -296,3 +296,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .catalogue-rail { gap: 9px; }
   .catalogue-rail [data-card] { flex-basis: min(70%, 215px); }
 }
+
+.catalogue-preview-note { margin: 5px 0 0; font-size: 13px; color: #625449; }
+.catalogue-rail [data-card] img { height: clamp(90px, 11vw, 148px); padding: 5px; }

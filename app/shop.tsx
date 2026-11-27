@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X } from 'lucide-react';
-import { displayName, products, zar } from '@/data/products';
+import { displayName, productImage, products, zar } from '@/data/products';
 import EnquiryForm from './enquiry-form';
 import CatalogueRail from './catalogue-rail';
 import CampaignOpening, { featuredPair } from './campaign-opening';
@@ -17,7 +17,7 @@ const catalogueOrder = [dunkIndex, ...products.map((_, i) => i).filter(i => i !=
 const brands = Array.from(new Set(products.map(product => product.brand))).sort();
 const panelTitles = { search: 'Search', account: 'Account', bag: 'Shopping bag', checkout: 'Checkout summary', enquiry: 'Can’t find your pair?' };
 
-export default function Shop({ delivery, acceptsEnquiries }: { delivery: Delivery | null; acceptsEnquiries: boolean }) {
+export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: { delivery: Delivery | null; acceptsEnquiries: boolean; showIllustrations: boolean }) {
   const [selection, setSelection] = useState({ index: 0, brand: '', direction: 1 });
   const [opening, setOpening] = useState(true);
   const [pandaFlight, setPandaFlight] = useState(false);
@@ -36,6 +36,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   const { index, brand, direction } = selection;
   const visibleProducts = products.filter(product => !brand || product.brand === brand);
   const current = products[index];
+  const currentImage = productImage(current, showIllustrations);
   const size = sizeSelection?.id === current.id ? sizeSelection.value : '';
   const deliveryText = delivery ? 'Free delivery · ' + delivery.area : 'Free delivery in eligible areas';
   const deliverySummary = delivery ? (eligible ? 'Free' : 'Free in ' + delivery.area) : 'Eligibility confirmed before payment';
@@ -165,7 +166,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         </picture>
         <div className="shoe-stage" data-direction={direction} data-moving="true">
           {pandaFlight && <img className="panda-flight" src="/campaign/panda-flight.webp" alt="" onAnimationEnd={() => setPandaFlight(false)} />}
-          {current.media && <div key={current.id} className="ground-shadow" />}
+          {currentImage && <div key={current.id} className="ground-shadow" />}
           <button key={current.id} className="shoe-focus catalogue-arrival"
             aria-label={`View details for ${displayName(current)}`}
             onClick={() => {
@@ -173,7 +174,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
               details.current?.focus({ preventScroll: true });
               details.current?.scrollIntoView({ block: 'start' });
             }}>
-            {current.media ? <img className="shoe-photo shoe-hover" src={current.media.src} alt={displayName(current) + ' — ' + current.color} /> :
+            {currentImage ? <img className="shoe-photo shoe-hover" src={currentImage} alt={(current.media ? '' : 'Illustration of ') + displayName(current) + ' — ' + current.color} /> :
               <span className="photo-placeholder"><span>Photos coming soon</span></span>}
           </button>
         </div>
@@ -183,6 +184,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         <div aria-live="polite">
           <h1><button className="opening-pair" onClick={() => details.current?.scrollIntoView({ block: 'start' })}>{displayName(current)} <ArrowRight size={24} aria-hidden="true" /></button></h1>
           <p>{current.color}</p>
+          {currentImage && !current.media && <p className="media-note">Illustrative preview image</p>}
           <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
         </div>
         <div className="catalogue-navigation" aria-label="Shoe navigation">
@@ -204,7 +206,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
       <button type="button" className="whatsapp" onClick={() => openEnquiry()}>Can’t find your pair?</button>
     </section>
 
-    {visibleProducts.length ? <CatalogueRail products={visibleProducts} selected={opening ? undefined : current.id}
+    {visibleProducts.length ? <CatalogueRail products={visibleProducts} showIllustrations={showIllustrations} selected={opening ? undefined : current.id}
       onSelect={id => {
         const destination = products.findIndex(product => product.id === id);
         if (destination >= 0) choose(destination, destination < index ? -1 : 1);
@@ -216,7 +218,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         <p>{current.color}</p>
         <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
         <p className="media-note">{deliveryNote}</p>
-        {!current.media && <p>Photos coming soon. Enquire about this pair for photos and availability.</p>}
+        {!current.media && <p>{currentImage ? 'Illustrative preview image. Enquire about this pair for verified photos and availability.' : 'Photos coming soon. Enquire about this pair for photos and availability.'}</p>}
       </div>
       <div className="product-order">
         <fieldset>

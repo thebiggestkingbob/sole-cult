@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { displayName, zar, type Sneaker } from '@/data/products';
+import { displayName, productImage, zar, type Sneaker } from '@/data/products';
 
-export default function CatalogueRail({ products, selected, onSelect }: {
+export default function CatalogueRail({ products, selected, onSelect, showIllustrations }: {
   products: Sneaker[];
   selected?: string;
+  showIllustrations: boolean;
   onSelect: (id: string) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -76,7 +77,7 @@ export default function CatalogueRail({ products, selected, onSelect }: {
 
   return <section className="collection" aria-labelledby="catalogue-heading">
     <div className="catalogue-rail-header">
-      <h2 id="catalogue-heading">Sneaker catalogue</h2>
+      <div><h2 id="catalogue-heading">Sneaker catalogue</h2>{showIllustrations && products.some(product => !product.media && productImage(product, true)) && <p className="catalogue-preview-note">Illustrative images for review</p>}</div>
       {loops && <div className="catalogue-rail-buttons">
         <button type="button" aria-label="Previous catalogue shoe" onClick={() => move(-1)}><ArrowLeft size={19} /></button>
         <button type="button" aria-label="Next catalogue shoe" onClick={() => move(1)}><ArrowRight size={19} /></button>
@@ -101,23 +102,26 @@ export default function CatalogueRail({ products, selected, onSelect }: {
         event.preventDefault();
         move(event.key === 'ArrowRight' ? 1 : -1);
       }}>
-      {(loops ? [-2, -1, 0, 1, 2] : [0]).flatMap(copy => products.map(product => <button
-        type="button" key={copy + ':' + product.id} data-card={product.id} data-canonical={copy === 0 ? '' : undefined}
-        aria-hidden={copy !== 0 || undefined} tabIndex={copy === 0 ? undefined : -1} aria-pressed={selected === product.id}
-        onMouseDown={event => { if (copy !== 0) event.preventDefault(); }}
-        onClick={() => {
-          clearTimeout(timer.current);
-          interacting.current = false;
-          const rail = viewport.current;
-          const original = Array.from(rail?.querySelectorAll<HTMLElement>('[data-canonical]') ?? []).find(el => el.dataset.card === product.id);
-          if (rail && original) rail.scrollTo({ left: offset(original), behavior: 'instant' });
-          select.current(product.id);
-        }}>
-        {product.media ? <img src={product.media.src} alt="" loading="lazy" /> : <span className="thumbnail-placeholder">Photos coming soon</span>}
-        <span className="rail-model">{displayName(product)}</span>
-        <span>{product.color}</span>
-        <strong>{zar(product.price)}</strong>
-      </button>))}
+      {(loops ? [-2, -1, 0, 1, 2] : [0]).flatMap(copy => products.map(product => {
+        const image = productImage(product, showIllustrations);
+        return <button
+          type="button" key={copy + ':' + product.id} data-card={product.id} data-canonical={copy === 0 ? '' : undefined}
+          aria-hidden={copy !== 0 || undefined} tabIndex={copy === 0 ? undefined : -1} aria-pressed={selected === product.id}
+          onMouseDown={event => { if (copy !== 0) event.preventDefault(); }}
+          onClick={() => {
+            clearTimeout(timer.current);
+            interacting.current = false;
+            const rail = viewport.current;
+            const original = Array.from(rail?.querySelectorAll<HTMLElement>('[data-canonical]') ?? []).find(el => el.dataset.card === product.id);
+            if (rail && original) rail.scrollTo({ left: offset(original), behavior: 'instant' });
+            select.current(product.id);
+          }}>
+          {image ? <img src={image} alt="" loading="lazy" /> : <span className="thumbnail-placeholder">Photos coming soon</span>}
+          <span className="rail-model">{displayName(product)}</span>
+          <span>{product.color}</span>
+          <strong>{zar(product.price)}</strong>
+        </button>;
+      }))}
     </div>
   </section>;
 }

@@ -12,3 +12,18 @@ export const products:Sneaker[]=[
 export const zar=(value:number)=>'R'+value.toLocaleString('en-ZA').replace(/[\u00a0\u202f]/g, ' ');
 
 export const displayName = (product: Sneaker) => product.name.toLowerCase().replace(/\b[a-z]/g, first => first.toUpperCase());
+
+// Existing design-review cutouts are deliberately separate from verified media.
+const illustrations: Record<string, string> = {
+  'air-force': '/shoes/air-force.webp',
+  '9060': '/shoes/9060.webp',
+  p6000: '/shoes/p6000.webp',
+  dunk: '/shoes/dunk.webp',
+  vomero: '/shoes/vomero.webp',
+  samba: '/shoes/samba.webp',
+  mule: '/shoes/mule.webp',
+};
+
+export function productImage(product: Sneaker, showIllustrations: boolean) {
+  return product.media?.src ?? (showIllustrations ? illustrations[product.id] : undefined);
+}
