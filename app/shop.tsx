@@ -161,8 +161,8 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
       }} /> : <>
       <div className="catalogue-art">
         <picture className="opening-art" key={current.id}>
-          <source media="(max-width: 699px)" srcSet="/campaign/showroom-wordmark-mobile.webp" width={1280} height={648} />
-          <img src="/campaign/showroom-wordmark.webp" width={1280} height={720} alt="" />
+          <source media="(max-width: 699px)" srcSet="/campaign/showroom-wordmark-complete-mobile.webp" width={1280} height={648} />
+          <img src="/campaign/showroom-wordmark-complete.webp" width={1280} height={720} alt="" />
         </picture>
         <div className="shoe-stage" data-direction={direction} data-moving="true">
           {pandaFlight && <img className="panda-flight" src="/campaign/panda-flight.webp" alt="" onAnimationEnd={() => setPandaFlight(false)} />}
