@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { displayName, products, zar } from '@/data/products';
 import EnquiryForm from './enquiry-form';
-import HeroScene from './hero-scene';
 import CampaignOpening, { featuredPair } from './campaign-opening';
 import type { Delivery } from './store-settings';
 
@@ -21,11 +20,6 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   const [selection, setSelection] = useState({ index: 0, brand: '', direction: 1 });
   const [opening, setOpening] = useState(true);
   const [pandaFlight, setPandaFlight] = useState(false);
-  const [motionRun, setMotionRun] = useState<number | null>(null);
-  const motionCount = useRef(0);
-  const playMotion = useCallback(() => {
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setMotionRun(++motionCount.current);
-  }, []);
   const [enquiryModel, setEnquiryModel] = useState('');
   const [eligible, setEligible] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -85,9 +79,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   const move = useCallback((turn: number) => {
     const sequence = brand ? catalogueOrder.filter(i => products[i].brand === brand) : [-1, ...catalogueOrder];
     const from = sequence.indexOf(opening ? -1 : index);
-    if (sequence.length < 2) return;
     const to = sequence[(from + turn + sequence.length) % sequence.length];
-    playMotion();
     if (to === -1) {
       setPandaFlight(false);
       setOpening(true);
@@ -95,7 +87,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
       if (opening) setPandaFlight(true);
       choose(to, turn);
     }
-  }, [brand, choose, index, opening, playMotion]);
+  }, [brand, choose, index, opening]);
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
@@ -129,7 +121,6 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
     <button type="button" className="whatsapp" onClick={() => { setQuery(''); choose(index, 1, ''); }}>Reset filters</button>
     <button type="button" className="primary" onClick={() => openEnquiry()}>Can’t find your pair?</button>
   </div>;
-  const motion = motionRun !== null && <HeroScene key={motionRun} onComplete={() => setMotionRun(active => active === motionRun ? null : active)} />;
   const searchResults = products.filter(p => (p.name + ' ' + p.color).toLowerCase().includes(query.trim().toLowerCase()));
 
   return <main className="site">
@@ -150,9 +141,9 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         }
       }}>
       <header className="header">
-        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => { setPandaFlight(false); setMotionRun(null); setOpening(true); }}>SOLE CULT</Link>
+        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => { setPandaFlight(false); setOpening(true); }}>SOLE CULT</Link>
         <nav aria-label="Main navigation">
-          <Link href="/" aria-current="page" onClick={() => { setPandaFlight(false); setMotionRun(null); setOpening(true); }}>Shop</Link>
+          <Link href="/" aria-current="page" onClick={() => { setPandaFlight(false); setOpening(true); }}>Shop</Link>
           <Link href="/about">About</Link>
         </nav>
         <div className="utilities">
@@ -162,11 +153,8 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         </div>
       </header>
 
-      {opening ? <CampaignOpening motion={motion} playing={motionRun !== null}
-        onReplay={() => motionRun !== null ? setMotionRun(null) : playMotion()}
-        onEnquire={() => openEnquiry(featuredPair)} onSelect={destination => {
+      {opening ? <CampaignOpening onEnquire={() => openEnquiry(featuredPair)} onSelect={destination => {
         setPandaFlight(true);
-        playMotion();
         choose(destination, 1, '');
       }} /> : <>
       <div className="catalogue-art">
@@ -174,7 +162,6 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
           <source media="(max-width: 699px)" srcSet="/campaign/showroom-wordmark-mobile.webp" width={1280} height={648} />
           <img src="/campaign/showroom-wordmark.webp" width={1280} height={720} alt="" />
         </picture>
-        {motion}
         <div className="shoe-stage" data-direction={direction} data-moving="true">
           {pandaFlight && <img className="panda-flight" src="/campaign/panda-flight.webp" alt="" onAnimationEnd={() => setPandaFlight(false)} />}
           {current.media && <div key={current.id} className="ground-shadow" />}
@@ -199,7 +186,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         </div>
         <div className="catalogue-navigation" aria-label="Shoe navigation">
           <button aria-label="Previous shoe" onClick={() => move(-1)} disabled={Boolean(brand) && visibleProducts.length < 2}><ArrowLeft size={20} /></button>
-          <button aria-label="Return to Panda campaign" onClick={() => { setPandaFlight(false); setMotionRun(null); if (brand) choose(index, 1, ''); setOpening(true); }}>Panda campaign</button>
+          <button aria-label="Return to Panda campaign" onClick={() => { setPandaFlight(false); if (brand) choose(index, 1, ''); setOpening(true); }}>Panda campaign</button>
           <button aria-label="Next shoe" onClick={() => move(1)} disabled={Boolean(brand) && visibleProducts.length < 2}><ArrowRight size={20} /></button>
         </div>
       </div>
