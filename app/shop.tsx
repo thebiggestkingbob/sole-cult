@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { displayName, products, zar } from '@/data/products';
 import EnquiryForm from './enquiry-form';
+import CatalogueRail from './catalogue-rail';
 import CampaignOpening, { featuredPair } from './campaign-opening';
 import type { Delivery } from './store-settings';
 
@@ -203,6 +204,12 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
       <button type="button" className="whatsapp" onClick={() => openEnquiry()}>Can’t find your pair?</button>
     </section>
 
+    {visibleProducts.length ? <CatalogueRail products={visibleProducts} selected={opening ? undefined : current.id}
+      onSelect={id => {
+        const destination = products.findIndex(product => product.id === id);
+        if (destination >= 0) choose(destination, destination < index ? -1 : 1);
+      }} /> : emptyResults}
+
     {!opening && <section className="product-section" id="details" ref={details} tabIndex={-1} aria-label="Product details">
       <div className="product-copy">
         <h2>{displayName(current)}</h2>
@@ -229,20 +236,6 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         <a className="whatsapp" href={orderBase + encodeURIComponent(orderMessage)} target="_blank" rel="noreferrer">{current.media ? 'Order on WhatsApp' : 'Enquire about this pair on WhatsApp'}</a>
       </div>
     </section>}
-
-    <section className="collection" aria-label="Sneaker catalogue">
-      {visibleProducts.map(product => {
-        const i = products.indexOf(product);
-        return <button key={product.id} aria-pressed={i === index} onClick={() => {
-          choose(i, i < index ? -1 : 1);
-          document.querySelector('.campaign')?.scrollIntoView({ block: 'start' });
-        }}>
-          {product.media ? <img src={product.media.src} alt="" loading="lazy" /> : <span className="thumbnail-placeholder">Photos coming soon</span>}
-          <span>{displayName(product)}</span>
-        </button>;
-      })}
-      {!visibleProducts.length && emptyResults}
-    </section>
 
     <footer className="site-footer"><Link href="/drops">Drops</Link></footer>
 
