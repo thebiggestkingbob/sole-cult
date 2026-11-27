@@ -142,25 +142,32 @@ function leatherGrain() {
   return texture;
 }
 
-export default function HeroScene({ pulse }: { pulse: number }) {
+export const MOTION_DURATION = 12967;
+
+// The timings follow the supplied clip's staggered impacts, hold, reinflation and collapse.
+const impacts = [1.46, 1.78, 2.25, 2.68, 3.19, 3.53, 3.93, 4.21];
+const settle = THREE.MathUtils.smootherstep;
+
+export default function HeroScene({ onComplete }: { onComplete: () => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const animateTransition = useRef<() => void>(() => {});
+  const completion = useRef(onComplete);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    if (pulse) animateTransition.current();
-  }, [pulse]);
+  useEffect(() => { completion.current = onComplete; }, [onComplete]);
 
   useEffect(() => {
     const node = host.current;
     if (!node) return;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches) { completion.current(); return; }
     let renderer: THREE.WebGLRenderer;
     try {
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
-      if (!context) return;
+      if (!context) { completion.current(); return; }
       renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
     } catch {
+      completion.current();
       return;
     }
 
@@ -199,50 +206,60 @@ export default function HeroScene({ pulse }: { pulse: number }) {
       return group;
     });
 
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const target = new THREE.Vector2();
-    const pointer = new THREE.Vector2();
+    const rest = groups.map(group => group.position.clone());
     const aim = new THREE.Vector3(768, -432, 0);
     let distance = 1329;
     let frame = 0;
     let visible = true;
     let available = true;
-    let started = -10000;
-    let lastRender = -10000;
+    let started: number | undefined;
+    let previousFrame = -10000;
 
     function draw(now: number) {
       frame = 0;
       if (!visible || !available) return;
-      if (!motion.matches && now - lastRender < 30) {
-        frame = requestAnimationFrame(draw);
-        return;
-      }
-      lastRender = now;
-      const time = motion.matches ? 0 : now / 1000;
-      const progress = THREE.MathUtils.clamp((now - started) / 1190, 0, 1);
-      const cameraPulse = motion.matches ? 0 : Math.sin(Math.PI * progress) ** 2;
-      pointer.lerp(target, .055);
-      camera.position.set(aim.x + pointer.x * 38 + cameraPulse * 16, aim.y + pointer.y * 25 + cameraPulse * 8, distance - cameraPulse * 32);
+      if (started === undefined) started = now;
+      const elapsed = now - started;
+      if (elapsed >= MOTION_DURATION || motion.matches) { completion.current(); return; }
+      if (now - previousFrame < 30) { wake(); return; }
+      previousFrame = now;
+      const time = elapsed / 1000;
+      const inflate = settle(time, 7.23, 9.15);
+      const finalCollapse = settle(time, 10.4, 11.68);
+      const expansion = inflate * (1 - finalCollapse);
+      const pushIn = settle(time, 3.1, 6.4) * (1 - settle(time, 9.6, 12.5));
+      node!.dataset.phase = time < 4.8 ? 'drop' : time < 7.23 ? 'compressed' : time < 10.4 ? 'inflate' : time < 12.18 ? 'collapse' : 'restore';
+      camera.position.set(aim.x + pushIn * 17, aim.y + pushIn * 32, distance - pushIn * 61);
       camera.lookAt(aim);
-      key.position.x = -500 + pointer.x * 200 + cameraPulse * 140;
-      materials[1].roughness = .12 + cameraPulse * .065;
+      key.position.x = -500 + expansion * 165;
+      materials[1].roughness = .12 + finalCollapse * .11 - expansion * .035;
+      materials[2].roughness = .49 - expansion * .18;
       groups.forEach((group, i) => {
-        const progress = (now - started - i * 47) / 850;
-        const compression = THREE.MathUtils.smootherstep(progress, 0, .58);
-        const release = 1 - THREE.MathUtils.smootherstep(progress, .58, .9);
-        const rebound = .12 * Math.sin(Math.PI * THREE.MathUtils.smoothstep(progress, .87, 1));
-        const flex = motion.matches ? 0 : Math.max(0, compression * release - rebound);
-        group.position.z = 10 * Math.sin(time * 1.15 + i * .8) + flex * 29;
-        group.rotation.z = .012 * Math.sin(time * .8 + i) + flex * (i % 2 ? .12 : -.13);
-        group.rotation.y = flex * (i % 2 ? .22 : -.17);
-        group.scale.set(1 + .045 * flex, 1 - .075 * flex, 1 + .12 * flex);
+        const impact = impacts[i];
+        const fall = THREE.MathUtils.clamp((time - impact + .76) / .76, 0, 1);
+        const afterImpact = Math.max(0, time - impact);
+        const hit = settle(afterImpact, 0, .19);
+        const decayingBounce = Math.sin(afterImpact * 11) * Math.exp(-afterImpact * 3.8) * hit;
+        const inflateLocal = settle(time, 7.22 + i * .12, 8.55 + i * .12);
+        const collapse = settle(time, 10.37 + i * .09, 11.4 + i * .09);
+        const pressure = inflateLocal * (1 - collapse);
+        const unpack = settle(time, 12.1, 12.967);
+        const squash = Math.min(.84, (hit * (.55 - pressure * .5) + collapse * .26) * (1 - unpack));
+        const wobble = Math.sin(time * 9 - i * .55) * pressure;
+        const lift = (1 - fall ** 2) * (510 + 14 * i);
+        group.visible = fall > 0;
+        group.position.copy(rest[i]);
+        group.position.y += lift - squash * 94 + decayingBounce * 48 + pressure * 18;
+        group.position.z = (1 - fall) * -140 + squash * 52 + pressure * 33;
+        group.rotation.set(squash * .77 - pressure * .18, (1 - fall) * .38 + wobble * .09, (i % 2 ? -.28 : .32) * (1 - fall + squash) + decayingBounce * .27);
+        group.scale.set(1 + squash * .21 + pressure * .08, 1 - squash * .68 + pressure * .1, 1 + pressure * .25 + squash * .13);
         for (const child of group.children) {
           const mesh = child as THREE.Mesh;
-          if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = flex;
+          if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = Math.min(1, squash * 1.28 + .1 * Math.abs(wobble));
         }
       });
       renderer.render(scene, camera);
-      if (!motion.matches) frame = requestAnimationFrame(draw);
+      wake();
     }
 
     function wake() {
@@ -256,8 +273,7 @@ export default function HeroScene({ pulse }: { pulse: number }) {
       camera.aspect = width / height;
       const worldWidth = mobile ? 1690 : 1536;
       distance = Math.max(worldWidth / camera.aspect, 864) / (2 * Math.tan(THREE.MathUtils.degToRad(18)));
-      const shift = mobile ? Math.min(230, (height / width - .72) * 197) : 0;
-      aim.y = -432 - Math.max(0, shift);
+      aim.y = mobile ? -395 : -432;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.2 : 1.45));
       renderer.setSize(width, height);
@@ -267,42 +283,20 @@ export default function HeroScene({ pulse }: { pulse: number }) {
       visible = entry.isIntersecting;
       wake();
     });
-    function move(event: PointerEvent) {
-      if (motion.matches || event.pointerType === 'touch') return;
-      target.set(event.clientX / window.innerWidth * 2 - 1, 1 - event.clientY / window.innerHeight * 2);
-    }
-    function resetMotion() {
-      target.set(0, 0);
-      pointer.set(0, 0);
-      wake();
-    }
     function lost(event: Event) {
       event.preventDefault();
       available = false;
-      setReady(false);
+      completion.current();
     }
-    function restored() {
-      available = true;
-      setReady(true);
-      wake();
-    }
-    animateTransition.current = () => { started = performance.now(); wake(); };
     resize.observe(node);
     intersection.observe(node);
-    motion.addEventListener('change', resetMotion);
-    window.addEventListener('pointermove', move, { passive: true });
     canvas.addEventListener('webglcontextlost', lost);
-    canvas.addEventListener('webglcontextrestored', restored);
     setReady(true);
     return () => {
       cancelAnimationFrame(frame);
-      animateTransition.current = () => {};
       resize.disconnect();
       intersection.disconnect();
-      motion.removeEventListener('change', resetMotion);
-      window.removeEventListener('pointermove', move);
       canvas.removeEventListener('webglcontextlost', lost);
-      canvas.removeEventListener('webglcontextrestored', restored);
       groups.forEach((group) => group.children.forEach((child) => (child as THREE.Mesh).geometry.dispose()));
       materials.forEach((material) => material.dispose());
       grain.dispose();
@@ -312,7 +306,5 @@ export default function HeroScene({ pulse }: { pulse: number }) {
     };
   }, []);
 
-  return <div className="hero-scene" data-webgl={ready} ref={host} aria-hidden="true">
-    {!ready && <span className="scene-fallback">SOLE CULT</span>}
-  </div>;
+  return <div className="hero-scene motion-scene" data-webgl={ready} ref={host} aria-hidden="true" />;
 }
