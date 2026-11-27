@@ -102,14 +102,14 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
     return () => window.removeEventListener('keydown', keydown);
   }, [move, panel]);
 
-  const orderMessage = 'Hello SOLE CULT, I am interested in ' + current.name + ' (' + current.color + ')' + (size ? ' in size ' + size : '') + '. Please confirm photos, availability and delivery.';
+  const orderMessage = 'Hello SOLE CULT, I am interested in ' + current.name + ' (' + current.color + ')' + (size ? ' in size ' + size : '') + '. Listed price: ' + zar(current.price) + '. Please confirm photos, availability and delivery.';
   const orderBase = 'https://wa.me/' + (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '27671453676') + '?text=';
   const bagLines = bag.map(item => ({ ...item, product: products.find(p => p.id === item.id)! }));
   const bagCount = bag.reduce((count, item) => count + item.quantity, 0);
   const orderableLines = bagLines.filter(line => line.product.media);
   const bagTotal = orderableLines.reduce((total, line) => total + line.product.price * line.quantity, 0);
   const bagMessage = 'Hello SOLE CULT, I would like to enquire about these items: ' + orderableLines
-    .map(line => `${line.product.name} (${line.product.color}), EU ${line.size} × ${line.quantity}`).join(', ') + '. Please confirm availability.';
+    .map(line => `${line.product.name} (${line.product.color}), EU ${line.size} × ${line.quantity}, ${zar(line.product.price * line.quantity)}`).join(', ') + '. Subtotal: ' + zar(bagTotal) + '. Please confirm availability.';
   const generalEnquiry = orderBase + encodeURIComponent(enquiryModel
     ? `Hello SOLE CULT, I’m interested in the ${enquiryModel} in your campaign. Could you confirm availability and pricing?`
     : 'Hello SOLE CULT, I’m looking for a pair you don’t currently list.');
@@ -214,6 +214,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
       <div className="product-copy">
         <h2>{displayName(current)}</h2>
         <p>{current.color}</p>
+        <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
         <p className="media-note">{deliveryNote}</p>
         {!current.media && <p>Photos coming soon. Enquire about this pair for photos and availability.</p>}
       </div>
@@ -261,7 +262,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         {delivery && <label><input type="checkbox" checked={eligible} onChange={event => setEligible(event.target.checked)} /> My delivery address is eligible under the limits above.</label>}
         {delivery && eligible && <p>Total <strong>{zar(bagTotal)}</strong></p>}
         <p>Confirm availability and delivery with SOLE CULT before payment.</p>
-        <a className="primary" href={orderBase + encodeURIComponent(bagMessage + (delivery && eligible ? ' My address is in the eligible delivery area.' : ' Please check delivery eligibility.'))} target="_blank" rel="noreferrer">Continue on WhatsApp</a>
+        <a className="primary" href={orderBase + encodeURIComponent(bagMessage + (delivery && eligible ? ' My address is in the eligible delivery area (' + delivery.area + '). Delivery: R0. Total: ' + zar(bagTotal) + '.' : ' Please check delivery eligibility.'))} target="_blank" rel="noreferrer">Continue on WhatsApp</a>
       </>}
       {panel === 'account' && <p>Customer accounts will be available when Shopify is connected.</p>}
       {panel === 'bag' && (bagLines.length ? <>
