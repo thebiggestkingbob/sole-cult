@@ -20,7 +20,10 @@ export default function CampaignOpening({ onEnquire, onSelect, motion, playing, 
           alt="Black and white Nike Dunk Low floating in front of sculptural ivory, chrome and black SOLE CULT lettering" />
       </picture>
       {motion}
-      {playing && <Image className="motion-panda" src="/campaign/panda-flight.webp" width={1280} height={720} unoptimized alt="" />}
+      {playing && <>
+        <div className="motion-shadow ground-shadow" aria-hidden="true" />
+        <Image className="motion-panda" src="/campaign/panda-flight.webp" width={1280} height={720} unoptimized alt="" />
+      </>}
     </div>
     <div className="opening-controls">
       <p className="opening-eyebrow">Next up</p>
