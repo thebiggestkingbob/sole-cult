@@ -43,4 +43,4 @@ For enquiries, configure `SOLE_CULT_ENQUIRY_URL` and `SOLE_CULT_ENQUIRY_TOKEN` f
 
 The opening uses the supplied editorial Panda artwork, with the original UI removed from the artwork and rebuilt as live storefront navigation and accessible campaign controls. Its product link opens a Panda enquiry. The Panda is not a verified catalogue item. Swiping or selecting a catalogue product stays in the reference-inspired campaign layout. The Panda cutout animates out in 2.5D, and the next listing uses the matching artwork backdrop and its verified-media status.
 
-The catalogue review deployment can display the existing illustrative cutouts in the rail and hero when `VERCEL_ENV=preview`. Illustrations are labelled and do not enable add-to-bag. Production listings continue to require verified media.
+The catalogue displays labelled illustrative cutouts in the rail and hero until verified product photographs are available. Illustrations do not enable add-to-bag.
