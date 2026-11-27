@@ -62,8 +62,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   top: 86%;
   left: 32%;
   transform: rotate(-4deg);
-  background: radial-gradient(ellipse at 45% 50%, #3b3023bd, #675a49a1 35%, #74614c43 58%, transparent 75%);
-  filter: blur(clamp(5px, .65vw, 13px));
+  background: radial-gradient(ellipse closest-side at 49% 50%, #4a3b2db0 0%, #67574773 44%, #74614c24 74%, rgb(116 97 76 / 0) 100%);
 }
 [data-moving="true"] .ground-shadow { animation: shadow-settle 1050ms both; }
 .shoe-enter { animation: enter 1050ms cubic-bezier(.33,.02,.26,1) both; }
