@@ -8,7 +8,7 @@ export default function CampaignOpening({ onEnquire, onSelect }: {
 }) {
   return <>
     <picture className="opening-art">
-      <source media="(max-width: 699px)" srcSet="/campaign/panda-campaign-mobile.webp" width={1280} height={634} />
+      <source media="(max-width: 699px)" srcSet="/campaign/panda-campaign-mobile.webp" width={1280} height={648} />
       {/* The editorial artwork is already sized and encoded for each layout. */}
       <img src="/campaign/panda-campaign.webp" width={1280} height={720} fetchPriority="high"
         alt="Black and white Nike Dunk Low floating in front of sculptural ivory, chrome and black SOLE CULT lettering" />
