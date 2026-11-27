@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { displayName, products, zar } from '@/data/products';
-import HeroScene from './hero-scene';
 import EnquiryForm from './enquiry-form';
 import CampaignOpening, { featuredPair } from './campaign-opening';
 import type { Delivery } from './store-settings';
@@ -12,12 +11,15 @@ import type { Delivery } from './store-settings';
 type BagItem = { id: string; size: string; quantity: number };
 type Panel = 'search' | 'account' | 'bag' | 'checkout' | 'enquiry';
 
+const dunkIndex = products.findIndex(product => product.id === 'dunk');
+const catalogueOrder = [dunkIndex, ...products.map((_, i) => i).filter(i => i !== dunkIndex)];
 const brands = Array.from(new Set(products.map(product => product.brand))).sort();
 const panelTitles = { search: 'Search', account: 'Account', bag: 'Shopping bag', checkout: 'Checkout summary', enquiry: 'Can’t find your pair?' };
 
 export default function Shop({ delivery, acceptsEnquiries }: { delivery: Delivery | null; acceptsEnquiries: boolean }) {
-  const [selection, setSelection] = useState({ index: 0, brand: '', outgoing: null as number | null, pulse: 0, direction: 1 });
+  const [selection, setSelection] = useState({ index: 0, brand: '', direction: 1 });
   const [opening, setOpening] = useState(true);
+  const [pandaFlight, setPandaFlight] = useState(false);
   const [enquiryModel, setEnquiryModel] = useState('');
   const [eligible, setEligible] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -30,7 +32,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   const [bagLoaded, setBagLoaded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const details = useRef<HTMLElement>(null);
-  const { index, brand, outgoing, pulse, direction } = selection;
+  const { index, brand, direction } = selection;
   const visibleProducts = products.filter(product => !brand || product.brand === brand);
   const current = products[index];
   const size = sizeSelection?.id === current.id ? sizeSelection.value : '';
@@ -59,23 +61,13 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
     if (!panel && dialog.current?.open) dialog.current.close();
   }, [panel]);
 
-  useEffect(() => {
-    if (outgoing === null) return;
-    const cleanup = window.setTimeout(() => setSelection(current => ({ ...current, outgoing: null })), 1070);
-    return () => window.clearTimeout(cleanup);
-  }, [outgoing, pulse]);
-
-  const choose = useCallback((destination: number, turn = 1, relative = false, filter?: string) => {
+  const choose = useCallback((destination: number, direction = 1, filter?: string) => {
     setOpening(false);
     setSelection(previous => {
-      const nextBrand = filter ?? previous.brand;
-      const available = products.flatMap((product, i) => !nextBrand || product.brand === nextBrand ? [i] : []);
-      const active = available.indexOf(previous.index);
-      const next = relative && available.length
-        ? available[(active + destination + available.length) % available.length]
-        : available.includes(destination) ? destination : available[0] ?? previous.index;
-      if (previous.index === next) return { ...previous, brand: nextBrand };
-      return { index: next, brand: nextBrand, outgoing: previous.index, pulse: previous.pulse + 1, direction: turn };
+      const brand = filter ?? previous.brand;
+      const available = products.flatMap((product, i) => !brand || product.brand === brand ? [i] : []);
+      const index = available.includes(destination) ? destination : available[0] ?? previous.index;
+      return { index, brand, direction };
     });
   }, []);
 
@@ -84,18 +76,30 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
     setSizeMessage('');
   }, [index]);
 
+  const move = useCallback((turn: number) => {
+    const sequence = brand ? catalogueOrder.filter(i => products[i].brand === brand) : [-1, ...catalogueOrder];
+    const from = sequence.indexOf(opening ? -1 : index);
+    const to = sequence[(from + turn + sequence.length) % sequence.length];
+    if (to === -1) {
+      setPandaFlight(false);
+      setOpening(true);
+    } else {
+      if (opening) setPandaFlight(true);
+      choose(to, turn);
+    }
+  }, [brand, choose, index, opening]);
+
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
       if (panel || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      const turn = event.key === 'ArrowRight' ? 1 : -1;
       event.preventDefault();
-      choose(turn, turn, true);
+      move(event.key === 'ArrowRight' ? 1 : -1);
     }
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [choose, panel]);
+  }, [move, panel]);
 
   const orderMessage = 'Hello SOLE CULT, I am interested in ' + current.name + ' (' + current.color + ')' + (size ? ' in size ' + size : '') + '. Please confirm photos, availability and delivery.';
   const orderBase = 'https://wa.me/' + (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '27671453676') + '?text=';
@@ -114,29 +118,32 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
   }
   const emptyResults = <div className="empty-results">
     <p>No sneakers found.</p>
-    <button type="button" className="whatsapp" onClick={() => { setQuery(''); choose(index, 1, false, ''); }}>Reset filters</button>
+    <button type="button" className="whatsapp" onClick={() => { setQuery(''); choose(index, 1, ''); }}>Reset filters</button>
     <button type="button" className="primary" onClick={() => openEnquiry()}>Can’t find your pair?</button>
   </div>;
   const searchResults = products.filter(p => (p.name + ' ' + p.color).toLowerCase().includes(query.trim().toLowerCase()));
 
   return <main className="site">
-    <section className={`campaign${opening ? ' campaign-opening' : ''}`} aria-label="SOLE CULT sneaker showroom"
+    <section className="campaign campaign-opening" aria-label="SOLE CULT sneaker showroom"
       onTouchStart={event => {
-        if (opening) touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+        touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
       }}
       onTouchCancel={() => { touchStart.current = null; }}
       onTouchEnd={event => {
-        if (!opening || !touchStart.current) return;
+        if (!touchStart.current) return;
         const start = touchStart.current;
         touchStart.current = null;
         const touch = event.changedTouches[0];
         const dx = touch.clientX - start.x;
-        if (Math.abs(dx) >= 40 && Math.abs(dx) >= 1.35 * Math.abs(touch.clientY - start.y)) choose(dx < 0 ? 3 : 0, dx < 0 ? 1 : -1, false, '');
+        if (Math.abs(dx) >= 40 && Math.abs(dx) >= 1.35 * Math.abs(touch.clientY - start.y)) {
+          lastSwipe.current = Date.now();
+          move(dx < 0 ? 1 : -1);
+        }
       }}>
       <header className="header">
-        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => setOpening(true)}>SOLE CULT</Link>
+        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => { setPandaFlight(false); setOpening(true); }}>SOLE CULT</Link>
         <nav aria-label="Main navigation">
-          <Link href="/" aria-current="page" onClick={() => setOpening(true)}>Shop</Link>
+          <Link href="/" aria-current="page" onClick={() => { setPandaFlight(false); setOpening(true); }}>Shop</Link>
           <Link href="/about">About</Link>
         </nav>
         <div className="utilities">
@@ -146,46 +153,41 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
         </div>
       </header>
 
-      {opening ? <CampaignOpening onEnquire={() => openEnquiry(featuredPair)} onSelect={destination => choose(destination, 1, false, '')} /> : <>
-      <HeroScene pulse={pulse} />
-      <div className="shoe-stage" data-direction={direction} data-moving={outgoing !== null}>
-        {current.media && <div className="ground-shadow" />}
-        {outgoing !== null && products[outgoing].media && <img key={`out-${pulse}`} className="shoe-photo shoe-exit" src={products[outgoing].media.src} alt="" aria-hidden="true" />}
-        <button key={`in-${pulse}`} className={`shoe-focus${pulse ? ' shoe-enter' : ''}`}
-          aria-label={`View details for ${displayName(current)}`}
-          onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }}
-          onTouchCancel={() => { touchStart.current = null; }}
-          onTouchEnd={event => {
-            const start = touchStart.current;
-            touchStart.current = null;
-            if (!start || visibleProducts.length < 2) return;
-            const touch = event.changedTouches[0];
-            const horizontal = touch.clientX - start.x;
-            if (Math.abs(horizontal) < 40 || Math.abs(horizontal) < 1.35 * Math.abs(touch.clientY - start.y)) return;
-            lastSwipe.current = Date.now();
-            const direction = horizontal < 0 ? 1 : -1;
-            choose(direction, direction, true);
-          }}
-          onClick={() => {
-            if (Date.now() - lastSwipe.current < 400) return;
-            details.current?.focus({ preventScroll: true });
-            details.current?.scrollIntoView({ block: 'start' });
-          }}>
-          {current.media ? <img className="shoe-photo shoe-hover" src={current.media.src} alt={displayName(current) + ' — ' + current.color} fetchPriority={pulse ? 'auto' : 'high'} /> :
-            <span className="photo-placeholder shoe-hover"><span>Photos coming soon</span></span>}
-        </button>
+      {opening ? <CampaignOpening onEnquire={() => openEnquiry(featuredPair)} onSelect={destination => {
+        setPandaFlight(true);
+        choose(destination, 1, '');
+      }} /> : <>
+      <div className="catalogue-art">
+        <picture className="opening-art" key={current.id}>
+          <source media="(max-width: 699px)" srcSet="/campaign/showroom-wordmark-mobile.webp" width={1280} height={648} />
+          <img src="/campaign/showroom-wordmark.webp" width={1280} height={720} alt="" />
+        </picture>
+        <div className="shoe-stage" data-direction={direction} data-moving="true">
+          {pandaFlight && <img className="panda-flight" src="/campaign/panda-flight.webp" alt="" onAnimationEnd={() => setPandaFlight(false)} />}
+          {current.media && <div key={current.id} className="ground-shadow" />}
+          <button key={current.id} className="shoe-focus catalogue-arrival"
+            aria-label={`View details for ${displayName(current)}`}
+            onClick={() => {
+              if (Date.now() - lastSwipe.current < 400) return;
+              details.current?.focus({ preventScroll: true });
+              details.current?.scrollIntoView({ block: 'start' });
+            }}>
+            {current.media ? <img className="shoe-photo shoe-hover" src={current.media.src} alt={displayName(current) + ' — ' + current.color} /> :
+              <span className="photo-placeholder"><span>Photos coming soon</span></span>}
+          </button>
+        </div>
       </div>
 
-      <div className="campaign-controls">
-        <div className="active-shoe" aria-live="polite">
-          <h1>{displayName(current)}</h1>
+      <div className="opening-controls catalogue-caption">
+        <div aria-live="polite">
+          <h1><button className="opening-pair" onClick={() => details.current?.scrollIntoView({ block: 'start' })}>{displayName(current)} <ArrowRight size={24} aria-hidden="true" /></button></h1>
           <p>{current.color}</p>
-          <p><strong>{zar(current.price)}</strong><span aria-hidden="true"> · </span>{deliveryText}</p>
+          <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
         </div>
-        <div className="hero-pagination" aria-label="Shoe navigation">
-          <button aria-label="Previous shoe" disabled={visibleProducts.length < 2} onClick={() => choose(-1, -1, true)}><ArrowLeft size={20} /></button>
-          <span>{visibleProducts.indexOf(current) + 1} / {visibleProducts.length}</span>
-          <button aria-label="Next shoe" disabled={visibleProducts.length < 2} onClick={() => choose(1, 1, true)}><ArrowRight size={20} /></button>
+        <div className="catalogue-navigation" aria-label="Shoe navigation">
+          <button aria-label="Previous shoe" onClick={() => move(-1)} disabled={Boolean(brand) && visibleProducts.length < 2}><ArrowLeft size={20} /></button>
+          <button aria-label="Return to Panda campaign" onClick={() => { setPandaFlight(false); if (brand) choose(index, 1, ''); setOpening(true); }}>Panda campaign</button>
+          <button aria-label="Next shoe" onClick={() => move(1)} disabled={Boolean(brand) && visibleProducts.length < 2}><ArrowRight size={20} /></button>
         </div>
       </div>
       </>}
@@ -193,7 +195,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
 
     <section className="brand-bar" aria-label="Shop by brand">
       <label>Shop by brand
-        <select value={brand} onChange={event => choose(index, 1, false, event.target.value)}>
+        <select value={brand} onChange={event => choose(index, 1, event.target.value)}>
           <option value="">All brands</option>
           {brands.map(option => <option key={option}>{option}</option>)}
         </select>
@@ -251,7 +253,7 @@ export default function Shop({ delivery, acceptsEnquiries }: { delivery: Deliver
       </div>
       {panel === 'search' && <>
         <input aria-label="Search sneakers" autoFocus value={query} placeholder="Search sneakers" onChange={event => setQuery(event.target.value)} />
-        <ul className="search-results">{searchResults.map(product => <li key={product.id}><button onClick={() => { choose(products.indexOf(product), 1, false, brand === product.brand ? brand : ''); setPanel(null); }}>{product.name}<small>{product.color}</small></button></li>)}</ul>
+        <ul className="search-results">{searchResults.map(product => <li key={product.id}><button onClick={() => { choose(products.indexOf(product), 1, brand === product.brand ? brand : ''); setPanel(null); }}>{product.name}<small>{product.color}</small></button></li>)}</ul>
         {!searchResults.length && emptyResults}
       </>}
       {panel === 'enquiry' && (acceptsEnquiries ? <EnquiryForm orderBase={orderBase} model={enquiryModel} /> : <>
