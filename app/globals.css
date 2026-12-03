@@ -298,3 +298,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 
 .catalogue-preview-note { margin: 5px 0 0; font-size: 13px; color: #625449; }
 .catalogue-rail [data-card] img { height: clamp(90px, 11vw, 148px); padding: 5px; }
+
+/* Products float without artificial cast shadows. Preserve image lighting. */
+.ground-shadow { display: none !important; animation: none !important; }
+.shoe-stage .shoe-photo, .shoe-stage .shoe-focus, .shoe-stage .shoe-hover, .catalogue-art img { filter: none !important; box-shadow: none !important; }
