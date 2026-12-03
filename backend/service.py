@@ -100,7 +100,7 @@ def admin():
     for row in rows:
         number = ''.join(c for c in row['contact'] if c.isascii() and c.isdigit())
         row['reply'] = 'https://wa.me/'+number+'?text='+quote('Hello, thank you for your SOLE CULT enquiry.') if row['channel']=='whatsapp' and number else None
-    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}article{border-top:1px solid #aaa;padding:20px 0}button,select{padding:10px}img{max-width:240px}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}</style><header><h1>SOLE CULT / Enquiries</h1><form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button>Sign out</button></form></header><form><select name="status"><option value="">All requests</option>{% for s in statuses %}<option {% if s==status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Filter</button></form>{% for r in rows %}<article><h2>{{r.model or 'Sneaker request'}}</h2><p>{{r.name}} · {{r.size_system}} {{r.size}} · {{r.status}}</p><p>{{r.channel}}: {{r.contact}}</p><p>{{r.notes or ''}}</p>{% if r.product_link %}<p>Reference: {{r.product_link}}</p>{% endif %}{% if r.photo_key %}<a href="/admin/photo/{{r.id}}">View private photo</a>{% endif %}{% if r.reply %}<p><a href="{{r.reply}}" rel="noreferrer">Reply on WhatsApp</a></p>{% endif %}<form method="post" action="/admin/status/{{r.id}}"><input type="hidden" name="csrf" value="{{csrf}}"><select name="status">{% for s in statuses %}<option {% if s==r.status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Save status</button></form></article>{% else %}<p>No requests found.</p>{% endfor %}""", rows=rows,statuses=statuses,status=status,csrf=session['csrf'])
+    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}article{border-top:1px solid #aaa;padding:20px 0}button,select{padding:10px}img{max-width:240px}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}</style><header><h1>SOLE CULT / Enquiries</h1><a href="/admin/products">Products &amp; inventory</a><form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button>Sign out</button></form></header><form><select name="status"><option value="">All requests</option>{% for s in statuses %}<option {% if s==status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Filter</button></form>{% for r in rows %}<article><h2>{{r.model or 'Sneaker request'}}</h2><p>{{r.name}} · {{r.size_system}} {{r.size}} · {{r.status}}</p><p>{{r.channel}}: {{r.contact}}</p><p>{{r.notes or ''}}</p>{% if r.product_link %}<p>Reference: {{r.product_link}}</p>{% endif %}{% if r.photo_key %}<a href="/admin/photo/{{r.id}}">View private photo</a>{% endif %}{% if r.reply %}<p><a href="{{r.reply}}" rel="noreferrer">Reply on WhatsApp</a></p>{% endif %}<form method="post" action="/admin/status/{{r.id}}"><input type="hidden" name="csrf" value="{{csrf}}"><select name="status">{% for s in statuses %}<option {% if s==r.status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Save status</button></form></article>{% else %}<p>No requests found.</p>{% endfor %}""", rows=rows,statuses=statuses,status=status,csrf=session['csrf'])
 
 @app.post('/admin/status/<uuid:enquiry_id>')
 def update_status(enquiry_id):
@@ -128,3 +128,54 @@ def logout():
     csrf()
     session.clear()
     return redirect('/admin/login')
+
+
+@app.route('/admin/products', methods=['GET','POST'])
+def manage_products():
+    staff_required()
+    if request.method == 'POST':
+        csrf()
+        import re
+        product_id = request.form.get('id','').strip()
+        name = request.form.get('name','').strip()
+        brand = request.form.get('brand','').strip()
+        colourway = request.form.get('colourway','').strip()
+        sku = request.form.get('sku','').strip()
+        reference = request.form.get('reference','').strip()
+        try:
+            price = int(request.form.get('price_cents',''))
+        except ValueError:
+            abort(400)
+        if not re.fullmatch(r'[a-z0-9-]{1,64}',product_id) or not all(0<len(v)<=160 for v in (name,brand,colourway)) or not 0<=price<=100000000 or len(sku)>100 or len(reference)>1000:
+            abort(400)
+        if reference and not reference.startswith('https://'):
+            abort(400)
+        with staff_connection() as conn:
+            conn.execute("""INSERT INTO products(id,name,brand,colourway,sku,price_cents,verified_reference)
+                VALUES (%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,brand=EXCLUDED.brand,colourway=EXCLUDED.colourway,sku=EXCLUDED.sku,price_cents=EXCLUDED.price_cents,verified_reference=EXCLUDED.verified_reference,active=false""",
+                (product_id,name,brand,colourway,sku or None,price,reference or None))
+        return redirect('/admin/products')
+    with staff_connection() as conn:
+        products = conn.execute('SELECT * FROM products ORDER BY brand,name LIMIT 500').fetchall()
+        stock = conn.execute('SELECT * FROM inventory ORDER BY product_id,size_system,size LIMIT 2000').fetchall()
+    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}form{display:grid;gap:8px;max-width:540px}input,select,button{padding:10px;font:inherit}article{border-top:1px solid #aaa;padding:12px 0}</style><a href="/admin">Enquiries</a><h1>SOLE CULT / Products</h1><p>Products remain unpublished until media and availability are verified.</p><h2>Add or update product</h2><form method="post"><input type="hidden" name="csrf" value="{{csrf}}">{% for key,label in [('id','Product ID (lowercase slug)'),('name','Model name'),('brand','Brand'),('colourway','Colourway'),('sku','Style code'),('price_cents','Price in cents (158000 = R1580)'),('reference','Verified HTTPS reference')] %}<label>{{label}}<input name="{{key}}" {% if key not in ['sku','reference'] %}required{% endif %}></label>{% endfor %}<button>Save draft</button></form><h2>Catalogue</h2>{% for p in products %}<article><strong>{{p.brand}} · {{p.name}}</strong><p>{{p.id}} · {{p.colourway}} · R{{'%.2f'|format(p.price_cents/100)}}</p><p>{{p.sku or 'SKU pending'}} · {{'Active' if p.active else 'Draft'}}</p><p>{{p.verified_reference or 'Reference pending'}}</p></article>{% else %}<p>No products yet.</p>{% endfor %}<h2>Inventory</h2><form method="post" action="/admin/inventory"><input type="hidden" name="csrf" value="{{csrf}}"><label>Product<select name="product_id" required>{% for p in products %}<option value="{{p.id}}">{{p.name}} · {{p.colourway}}</option>{% endfor %}</select></label><label>Size system<select name="system">{% for s in ['EU','UK','US Men','US Women','US Kids'] %}<option>{{s}}</option>{% endfor %}</select></label><label>Size<input name="size" required maxlength="12"></label><label>Quantity<input name="quantity" type="number" min="0" max="100000" required></label><button>Save stock</button></form>{% for s in stock %}<p>{{s.product_id}} · {{s.size_system}} {{s.size}} · {{s.quantity}} available</p>{% endfor %}""",products=products,stock=stock,csrf=session['csrf'])
+
+@app.post('/admin/inventory')
+def manage_inventory():
+    staff_required()
+    csrf()
+    product_id=request.form.get('product_id','')
+    system=request.form.get('system','')
+    size=request.form.get('size','').strip()
+    try:
+        quantity=int(request.form.get('quantity',''))
+    except ValueError:
+        abort(400)
+    if system not in ('EU','UK','US Men','US Women','US Kids') or not 0<len(size)<=12 or not 0<=quantity<=100000:
+        abort(400)
+    with staff_connection() as conn:
+        if not conn.execute('SELECT id FROM products WHERE id=%s',(product_id,)).fetchone():
+            abort(404)
+        conn.execute('INSERT INTO inventory(product_id,size_system,size,quantity) VALUES (%s,%s,%s,%s) ON CONFLICT(product_id,size_system,size) DO UPDATE SET quantity=EXCLUDED.quantity',(product_id,system,size,quantity))
+    return redirect('/admin/products')
