@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: solecult
+      POSTGRES_USER: solecult
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a strong password}
+    volumes:
+      - solecult_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./002_private_photos.sql:/docker-entrypoint-initdb.d/02-photos.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solecult -d solecult"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?configure database connection}
+      STAFF_DATABASE_URL: ${STAFF_DATABASE_URL:?configure staff database connection}
+      SOLE_CULT_SESSION_SECRET: ${SOLE_CULT_SESSION_SECRET:?configure session secret}
+      SOLE_CULT_ENQUIRY_TOKEN: ${SOLE_CULT_ENQUIRY_TOKEN:?configure enquiry token}
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  solecult_data:
