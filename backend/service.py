@@ -100,7 +100,7 @@ def admin():
     for row in rows:
         number = ''.join(c for c in row['contact'] if c.isascii() and c.isdigit())
         row['reply'] = 'https://wa.me/'+number+'?text='+quote('Hello, thank you for your SOLE CULT enquiry.') if row['channel']=='whatsapp' and number else None
-    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}article{border-top:1px solid #aaa;padding:20px 0}button,select{padding:10px}img{max-width:240px}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}</style><header><h1>SOLE CULT / Enquiries</h1><a href="/admin/products">Products &amp; inventory</a><form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button>Sign out</button></form></header><form><select name="status"><option value="">All requests</option>{% for s in statuses %}<option {% if s==status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Filter</button></form>{% for r in rows %}<article><h2>{{r.model or 'Sneaker request'}}</h2><p>{{r.name}} · {{r.size_system}} {{r.size}} · {{r.status}}</p><p>{{r.channel}}: {{r.contact}}</p><p>{{r.notes or ''}}</p>{% if r.product_link %}<p>Reference: {{r.product_link}}</p>{% endif %}{% if r.photo_key %}<a href="/admin/photo/{{r.id}}">View private photo</a>{% endif %}{% if r.reply %}<p><a href="{{r.reply}}" rel="noreferrer">Reply on WhatsApp</a></p>{% endif %}<form method="post" action="/admin/status/{{r.id}}"><input type="hidden" name="csrf" value="{{csrf}}"><select name="status">{% for s in statuses %}<option {% if s==r.status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Save status</button></form></article>{% else %}<p>No requests found.</p>{% endfor %}""", rows=rows,statuses=statuses,status=status,csrf=session['csrf'])
+    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}article{border-top:1px solid #aaa;padding:20px 0}button,select{padding:10px}img{max-width:240px}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}</style><header><h1>SOLE CULT / Enquiries</h1><a href="/admin/products">Products &amp; inventory</a> · <a href="/admin/orders">Orders</a> · <a href="/admin/assets">3D assets</a><form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button>Sign out</button></form></header><form><select name="status"><option value="">All requests</option>{% for s in statuses %}<option {% if s==status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Filter</button></form>{% for r in rows %}<article><h2>{{r.model or 'Sneaker request'}}</h2><p>{{r.name}} · {{r.size_system}} {{r.size}} · {{r.status}}</p><p>{{r.channel}}: {{r.contact}}</p><p>{{r.notes or ''}}</p>{% if r.product_link %}<p>Reference: {{r.product_link}}</p>{% endif %}{% if r.photo_key %}<a href="/admin/photo/{{r.id}}">View private photo</a>{% endif %}{% if r.reply %}<p><a href="{{r.reply}}" rel="noreferrer">Reply on WhatsApp</a></p>{% endif %}<form method="post" action="/admin/status/{{r.id}}"><input type="hidden" name="csrf" value="{{csrf}}"><select name="status">{% for s in statuses %}<option {% if s==r.status %}selected{% endif %}>{{s}}</option>{% endfor %}</select><button>Save status</button></form></article>{% else %}<p>No requests found.</p>{% endfor %}""", rows=rows,statuses=statuses,status=status,csrf=session['csrf'])
 
 @app.post('/admin/status/<uuid:enquiry_id>')
 def update_status(enquiry_id):
@@ -179,3 +179,60 @@ def manage_inventory():
             abort(404)
         conn.execute('INSERT INTO inventory(product_id,size_system,size,quantity) VALUES (%s,%s,%s,%s) ON CONFLICT(product_id,size_system,size) DO UPDATE SET quantity=EXCLUDED.quantity',(product_id,system,size,quantity))
     return redirect('/admin/products')
+
+
+@app.route('/admin/orders', methods=['GET','POST'])
+def manage_orders():
+    staff_required()
+    if request.method == 'POST':
+        csrf()
+        import uuid
+        try:
+            enquiry_id = uuid.UUID(request.form.get('enquiry_id',''))
+        except ValueError:
+            abort(400)
+        with staff_connection() as conn:
+            if not conn.execute('SELECT id FROM enquiries WHERE id=%s FOR UPDATE',(enquiry_id,)).fetchone():
+                abort(404)
+            if not conn.execute('SELECT id FROM orders WHERE enquiry_id=%s',(enquiry_id,)).fetchone():
+                conn.execute('INSERT INTO orders(enquiry_id) VALUES (%s)',(enquiry_id,))
+        return redirect('/admin/orders')
+    with staff_connection() as conn:
+        orders=conn.execute('SELECT o.*,e.name,e.model FROM orders o LEFT JOIN enquiries e ON e.id=o.enquiry_id ORDER BY o.created_at DESC LIMIT 200').fetchall()
+        enquiries=conn.execute('SELECT id,name,model FROM enquiries WHERE status IN (%s,%s) ORDER BY created_at DESC LIMIT 200',('quoted','completed')).fetchall()
+    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}article{border-top:1px solid #aaa;padding:16px 0}input,select,button{padding:10px;margin:4px;max-width:100%}</style><a href="/admin">Enquiries</a> · <a href="/admin/products">Products</a><h1>SOLE CULT / Orders</h1><p>Draft orders only. Payment and fulfilment are not automated.</p><form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><select name="enquiry_id" required>{% for e in enquiries %}<option value="{{e.id}}">{{e.name}} · {{e.model or 'Request'}}</option>{% endfor %}</select><button>Create draft order</button></form>{% for o in orders %}<article><h2>{{o.name or 'Order'}} · {{o.model or ''}}</h2><p>{{o.id}} · {{o.status}}</p><p>Delivery: {% if o.delivery_confirmed %}R{{'%.2f'|format(o.delivery_cents/100)}}{% else %}Awaiting confirmation{% endif %}</p>{% if o.status=='pending' %}<form method="post" action="/admin/orders/{{o.id}}/delivery"><input type="hidden" name="csrf" value="{{csrf}}"><label>Confirmed delivery fee (cents; 0 = free)<input type="number" name="delivery_cents" min="0" max="1000000" required></label><button>Confirm delivery</button></form>{% endif %}</article>{% else %}<p>No orders yet.</p>{% endfor %}""",orders=orders,enquiries=enquiries,csrf=session['csrf'])
+
+@app.post('/admin/orders/<uuid:order_id>/delivery')
+def confirm_delivery(order_id):
+    staff_required()
+    csrf()
+    try:
+        cents=int(request.form.get('delivery_cents',''))
+    except ValueError:
+        abort(400)
+    if not 0<=cents<=1000000:
+        abort(400)
+    with staff_connection() as conn:
+        result=conn.execute('UPDATE orders SET delivery_confirmed=true,delivery_cents=%s WHERE id=%s AND status=%s',(cents,order_id,'pending'))
+        if result.rowcount!=1:
+            abort(409)
+    return redirect('/admin/orders')
+
+@app.route('/admin/assets', methods=['GET','POST'])
+def manage_assets():
+    staff_required()
+    if request.method=='POST':
+        csrf()
+        import re
+        product_id=request.form.get('product_id','')
+        key=request.form.get('model_key','').strip()
+        if not re.fullmatch(r'[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*[.]glb',key) or len(key)>240:
+            abort(400)
+        with staff_connection() as conn:
+            result=conn.execute('UPDATE products SET model_key=%s,active=false WHERE id=%s AND verified_reference IS NOT NULL AND sku IS NOT NULL',(key,product_id))
+            if result.rowcount!=1:
+                abort(409)
+        return redirect('/admin/assets')
+    with staff_connection() as conn:
+        products=conn.execute('SELECT id,name,colourway,sku,verified_reference,model_key FROM products ORDER BY name LIMIT 500').fetchall()
+    return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#f4efe5;color:#191919;font:16px system-ui;margin:24px}article{border-top:1px solid #aaa;padding:16px 0}input,button{padding:10px;max-width:100%}</style><a href="/admin/products">Products</a><h1>SOLE CULT / 3D assets</h1><p>Register a GLB storage key for a verified SKU. This does not upload, validate or publish the model.</p>{% for p in products %}<article><h2>{{p.name}} · {{p.colourway}}</h2><p>{{p.sku or 'SKU pending'}} · {{p.model_key or 'No model registered'}}</p>{% if p.sku and p.verified_reference %}<form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="product_id" value="{{p.id}}"><label>GLB storage key <input name="model_key" value="{{p.model_key or ''}}" required></label><button>Save draft reference</button></form>{% else %}<p>Verify product reference and SKU first.</p>{% endif %}</article>{% endfor %}""",products=products,csrf=session['csrf'])
