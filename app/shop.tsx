@@ -166,7 +166,7 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
         </picture>
         <div className="shoe-stage" data-direction={direction} data-moving="true">
           {pandaFlight && <img className="panda-flight" src="/campaign/panda-flight.webp" alt="" onAnimationEnd={() => setPandaFlight(false)} />}
-          {currentImage && <div key={current.id} className="ground-shadow" />}
+
           <button key={current.id} className="shoe-focus catalogue-arrival"
             aria-label={`View details for ${displayName(current)}`}
             onClick={() => {
