@@ -181,8 +181,8 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
     <section className="store-collection" id="collection" aria-labelledby="collection-heading">
       <div className="store-collection-top">
         <div>
-          <p className="store-kicker">The collection</p>
-          <h2 id="collection-heading">Find your pair.</h2>
+          <p className="store-kicker">SOLE CULT / Collection</p>
+          <h2 id="collection-heading">The Rotation</h2>
           <p className="collection-count" role="status">{visibleProducts.length} {visibleProducts.length === 1 ? 'style' : 'styles'}</p>
         </div>
         <div className="collection-filter">
@@ -193,30 +193,36 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
           </select>
         </div>
       </div>
-      {showIllustrations && visibleProducts.some(product => !product.media && productImage(product, true)) &&
-        <p className="collection-note">Some images are illustrations. Enquire for actual photos and availability.</p>}
-      {visibleProducts.length ? <ul className="store-grid">
-        {visibleProducts.map(product => {
-          const image = productImage(product, showIllustrations);
-          return <li key={product.id}>
-            <button type="button" className="store-card" data-current={current.id === product.id}
-              aria-label={`View ${displayName(product)}, ${product.color}`}
+      {visibleProducts.length ? <div className="collection-editorial">
+        <ol className="collection-index" aria-label="Choose a shoe">
+          {visibleProducts.map((product, position) => <li key={product.id}>
+            <button type="button" className="collection-index-row" aria-pressed={current.id === product.id}
               onClick={() => {
                 const destination = products.indexOf(product);
                 choose(destination, destination < index ? -1 : 1);
-                showDetails();
               }}>
-              <span className="store-card-photo">
-                {image ? <img src={image} alt="" loading="lazy" /> : <span>Photo coming soon</span>}
-              </span>
-              <span className="store-card-copy">
-                <span className="store-card-text"><strong>{displayName(product)}</strong><span>{product.color}</span></span>
-                <span className="store-card-price">{zar(product.price)}</span>
-              </span>
+              <span className="collection-index-number">{String(position + 1).padStart(2, '0')}</span>
+              <span className="collection-index-copy"><strong>{displayName(product)}</strong><span>{product.color}</span></span>
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
-          </li>;
-        })}
-      </ul> : emptyResults}
+          </li>)}
+        </ol>
+        <div className="collection-feature" aria-live="polite">
+          <div className="collection-feature-art">
+            {currentImage ? <img key={current.id} src={currentImage} alt={(current.media ? '' : 'Illustration of ') + displayName(current) + ' — ' + current.color} loading="lazy" /> :
+              <span>Photo coming soon</span>}
+          </div>
+          <div className="collection-feature-caption">
+            <div>
+              <p className="store-kicker">Selected pair</p>
+              <h3>{displayName(current)}</h3>
+              <p className="collection-feature-price">{zar(current.price)} <span>· {current.color}</span></p>
+              {currentImage && !current.media && <p className="collection-feature-note">Illustration for review. Enquire for actual photos.</p>}
+            </div>
+            <button type="button" className="collection-feature-link" onClick={showDetails}>View pair <ArrowRight size={17} aria-hidden="true" /></button>
+          </div>
+        </div>
+      </div> : emptyResults}
       <div className="collection-enquiry">
         <div><h3>Can’t find your pair?</h3><p>Send a photo or a product link.</p></div>
         <button type="button" className="collection-enquiry-button" onClick={() => openEnquiry()}>Enquire about a pair <ArrowRight size={16} aria-hidden="true" /></button>

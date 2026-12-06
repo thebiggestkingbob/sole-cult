@@ -422,3 +422,38 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .collection-enquiry { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .store-card-photo img { transition: none; } }
+
+/* The Rotation: an editorial index with one product in focus. */
+.store-collection { background: #f7f1e8; }
+.collection-editorial { display: grid; grid-template-columns: minmax(235px, .7fr) minmax(0, 1.3fr); gap: clamp(22px, 6vw, 96px); margin-top: clamp(23px, 3.4vw, 48px); align-items: start; }
+.collection-index { list-style: none; margin: 0; padding: 8px 0; border-block: 1px solid #d8ccbe; }
+.collection-index-row { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) 20px; align-items: center; gap: 12px; min-height: 55px; text-align: left; padding: 9px 10px; background: none; border: 0; color: #514436; }
+.collection-index-row:hover { background: #efe6da; }
+.collection-index-row[aria-pressed="true"] { color: #191411; background: #ebe0d2; }
+.collection-index-number { font-size: 11px; font-variant-numeric: tabular-nums; }
+.collection-index-copy { display: grid; gap: 4px; }
+.collection-index-copy strong { font-size: 15px; line-height: 1.16; }
+.collection-index-copy > span { font-size: 12px; color: #5d5042; }
+.collection-index-row svg { opacity: .48; }
+.collection-index-row[aria-pressed="true"] svg { opacity: 1; }
+.collection-feature { position: relative; display: grid; min-width: 0; }
+.collection-feature-art { display: grid; place-items: center; min-height: clamp(270px, 28vw, 436px); background: radial-gradient(ellipse at center, #ebe0d1 4%, transparent 73%); color: #5d5042; }
+.collection-feature-art img { display: block; width: 89%; height: clamp(260px, 27vw, 428px); object-fit: contain; filter: none; box-shadow: none; }
+.collection-feature-caption { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 12px 0 9px; }
+.collection-feature-caption .store-kicker { margin-bottom: 6px; }
+.collection-feature-caption h3 { margin: 0; font-size: clamp(22px, 3.3vw, 48px); font-weight: 600; line-height: 1.02; letter-spacing: -.05em; }
+.collection-feature-price { margin: 9px 0 0; font-size: 15px; font-weight: 700; }
+.collection-feature-price span { color: #5d5042; font-weight: 400; }
+.collection-feature-note { margin: 7px 0 0; color: #5d5042; font-size: 12px; }
+.collection-feature-link { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 0; padding: 8px 0 8px 8px; background: transparent; font-size: 14px; font-weight: 700; }
+.collection-feature-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 699px) {
+  .collection-editorial { gap: 15px; grid-template-columns: 1fr; }
+  .collection-feature { grid-row: 1; }
+  .collection-feature-art { min-height: 184px; }
+  .collection-feature-art img { width: 83%; height: 178px; }
+  .collection-feature-caption { padding-top: 4px; align-items: flex-start; }
+  .collection-feature-caption h3 { font-size: clamp(19px, 5.8vw, 34px); }
+  .collection-feature-price { font-size: 13px; }
+  .collection-index-row { min-height: 49px; }
+}
