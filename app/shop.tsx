@@ -6,21 +6,18 @@ import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X }
 import { displayName, productImage, products, zar } from '@/data/products';
 import EnquiryForm from './enquiry-form';
 import CatalogueRail from './catalogue-rail';
-import CampaignOpening, { featuredPair } from './campaign-opening';
 import type { Delivery } from './store-settings';
 
 type BagItem = { id: string; size: string; quantity: number };
 type Panel = 'search' | 'account' | 'bag' | 'checkout' | 'enquiry';
 
-const dunkIndex = products.findIndex(product => product.id === 'dunk');
-const catalogueOrder = [dunkIndex, ...products.map((_, i) => i).filter(i => i !== dunkIndex)];
+const catalogueOrder = products.map((_, i) => i);
 const brands = Array.from(new Set(products.map(product => product.brand))).sort();
 const panelTitles = { search: 'Search', account: 'Account', bag: 'Shopping bag', checkout: 'Checkout summary', enquiry: 'Can’t find your pair?' };
 
 export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: { delivery: Delivery | null; acceptsEnquiries: boolean; showIllustrations: boolean }) {
   const [selection, setSelection] = useState({ index: 0, brand: '', direction: 1 });
-  const [opening, setOpening] = useState(true);
-  const [pandaFlight, setPandaFlight] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(false);
   const [enquiryModel, setEnquiryModel] = useState('');
   const [eligible, setEligible] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -64,7 +61,6 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
   }, [panel]);
 
   const choose = useCallback((destination: number, direction = 1, filter?: string) => {
-    setOpening(false);
     setSelection(previous => {
       const brand = filter ?? previous.brand;
       const available = products.flatMap((product, i) => !brand || product.brand === brand ? [i] : []);
@@ -79,17 +75,11 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
   }, [index]);
 
   const move = useCallback((turn: number) => {
-    const sequence = brand ? catalogueOrder.filter(i => products[i].brand === brand) : [-1, ...catalogueOrder];
-    const from = sequence.indexOf(opening ? -1 : index);
-    const to = sequence[(from + turn + sequence.length) % sequence.length];
-    if (to === -1) {
-      setPandaFlight(false);
-      setOpening(true);
-    } else {
-      if (opening) setPandaFlight(true);
-      choose(to, turn);
-    }
-  }, [brand, choose, index, opening]);
+    const sequence = catalogueOrder.filter(i => !brand || products[i].brand === brand);
+    if (sequence.length < 2) return;
+    const from = sequence.indexOf(index);
+    choose(sequence[(from + turn + sequence.length) % sequence.length], turn);
+  }, [brand, choose, index]);
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
@@ -126,7 +116,7 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
   const searchResults = products.filter(p => (p.name + ' ' + p.color).toLowerCase().includes(query.trim().toLowerCase()));
 
   return <main className="site">
-    <section className="campaign campaign-opening" aria-label="SOLE CULT sneaker showroom"
+    <section className="campaign ivory-showroom" aria-label="SOLE CULT sneaker showroom"
       onTouchStart={event => {
         touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
       }}
@@ -143,9 +133,9 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
         }
       }}>
       <header className="header">
-        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => { setPandaFlight(false); setOpening(true); }}>SOLE CULT</Link>
+        <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => choose(0, 1, '')}>SOLE CULT</Link>
         <nav aria-label="Main navigation">
-          <Link href="/" aria-current="page" onClick={() => { setPandaFlight(false); setOpening(true); }}>Shop</Link>
+          <Link href="/" aria-current="page" onClick={() => choose(0, 1, '')}>Shop</Link>
           <Link href="/about">About</Link>
         </nav>
         <div className="utilities">
@@ -155,45 +145,33 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
         </div>
       </header>
 
-      {opening ? <CampaignOpening onEnquire={() => openEnquiry(featuredPair)} onSelect={destination => {
-        setPandaFlight(true);
-        choose(destination, 1, '');
-      }} /> : <>
-      <div className="catalogue-art">
-        <picture className="opening-art" key={current.id}>
-          <source media="(max-width: 699px)" srcSet="/campaign/showroom-wordmark-complete-mobile.webp" width={1280} height={648} />
-          <img src="/campaign/showroom-wordmark-complete.webp" width={1280} height={720} alt="" />
-        </picture>
-        <div className="shoe-stage" data-direction={direction} data-moving="true">
-          {pandaFlight && <img className="panda-flight" src="/campaign/panda-flight.webp" alt="" onAnimationEnd={() => setPandaFlight(false)} />}
-
-          <button key={current.id} className="shoe-focus catalogue-arrival"
-            aria-label={`View details for ${displayName(current)}`}
-            onClick={() => {
-              if (Date.now() - lastSwipe.current < 400) return;
-              details.current?.focus({ preventScroll: true });
-              details.current?.scrollIntoView({ block: 'start' });
-            }}>
-            {currentImage ? <img className="shoe-photo shoe-hover" src={currentImage} alt={(current.media ? '' : 'Illustration of ') + displayName(current) + ' — ' + current.color} /> :
-              <span className="photo-placeholder"><span>Photos coming soon</span></span>}
-          </button>
-        </div>
+      <div className="ivory-wordmark" aria-hidden="true">SOLE CULT</div>
+      <div className="shoe-stage ivory-stage" data-direction={direction}>
+        <button key={current.id} className="shoe-focus shoe-enter"
+          aria-label={`View details for ${displayName(current)}`}
+          onClick={() => {
+            if (Date.now() - lastSwipe.current < 400) return;
+            details.current?.focus({ preventScroll: true });
+            details.current?.scrollIntoView({ block: 'start' });
+          }}>
+          {currentImage ? <img className="shoe-photo ivory-turn" data-paused={motionPaused} src={currentImage} alt={(current.media ? '' : 'Illustration of ') + displayName(current) + ' — ' + current.color} /> :
+            <span className="photo-placeholder"><span>Photos coming soon</span></span>}
+        </button>
       </div>
-
-      <div className="opening-controls catalogue-caption">
+      <div className="ivory-controls">
         <div aria-live="polite">
-          <h1><button className="opening-pair" onClick={() => details.current?.scrollIntoView({ block: 'start' })}>{displayName(current)} <ArrowRight size={24} aria-hidden="true" /></button></h1>
+          <h1>{displayName(current)}</h1>
           <p>{current.color}</p>
-          {currentImage && !current.media && <p className="media-note">Illustrative preview image</p>}
           <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
+          {currentImage && !current.media && <p className="media-note">Illustrative preview image</p>}
         </div>
         <div className="catalogue-navigation" aria-label="Shoe navigation">
-          <button aria-label="Previous shoe" onClick={() => move(-1)} disabled={Boolean(brand) && visibleProducts.length < 2}><ArrowLeft size={20} /></button>
-          <button aria-label="Return to Panda campaign" onClick={() => { setPandaFlight(false); if (brand) choose(index, 1, ''); setOpening(true); }}>Panda campaign</button>
-          <button aria-label="Next shoe" onClick={() => move(1)} disabled={Boolean(brand) && visibleProducts.length < 2}><ArrowRight size={20} /></button>
+          <button aria-label="Previous shoe" onClick={() => move(-1)} disabled={visibleProducts.length < 2}><ArrowLeft size={20} /></button>
+          <span>{String(visibleProducts.findIndex(product => product.id === current.id) + 1).padStart(2, '0')} / {String(visibleProducts.length).padStart(2, '0')}</span>
+          <button aria-label="Next shoe" onClick={() => move(1)} disabled={visibleProducts.length < 2}><ArrowRight size={20} /></button>
         </div>
+        {currentImage && <button className="ivory-motion" onClick={() => setMotionPaused(paused => !paused)}>{motionPaused ? 'Resume motion' : 'Pause motion'}</button>}
       </div>
-      </>}
     </section>
 
     <section className="brand-bar" aria-label="Shop by brand">
@@ -206,13 +184,19 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
       <button type="button" className="whatsapp" onClick={() => openEnquiry()}>Can’t find your pair?</button>
     </section>
 
-    {visibleProducts.length ? <CatalogueRail products={visibleProducts} showIllustrations={showIllustrations} selected={opening ? undefined : current.id}
+    {visibleProducts.length ? <CatalogueRail products={visibleProducts} showIllustrations={showIllustrations} selected={current.id}
       onSelect={id => {
         const destination = products.findIndex(product => product.id === id);
         if (destination >= 0) choose(destination, destination < index ? -1 : 1);
       }} /> : emptyResults}
 
-    {!opening && <section className="product-section" id="details" ref={details} tabIndex={-1} aria-label="Product details">
+    <section className="product-section ivory-product" id="details" ref={details} tabIndex={-1} aria-label="Product details">
+      <figure className="ivory-product-photo">
+        {currentImage ? <img src={currentImage} alt={(current.media ? '' : 'Illustration of ') + displayName(current) + ' — ' + current.color} /> :
+          <span className="photo-placeholder"><span>Photos coming soon</span></span>}
+        {currentImage && !current.media && <figcaption>Illustrative preview image</figcaption>}
+      </figure>
+      <div className="ivory-product-details">
       <div className="product-copy">
         <h2>{displayName(current)}</h2>
         <p>{current.color}</p>
@@ -238,7 +222,8 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
         }}>Add to bag</button>}
         <a className="whatsapp" href={orderBase + encodeURIComponent(orderMessage)} target="_blank" rel="noreferrer">{current.media ? 'Order on WhatsApp' : 'Enquire about this pair on WhatsApp'}</a>
       </div>
-    </section>}
+      </div>
+    </section>
 
     <footer className="site-footer"><Link href="/drops">Drops</Link></footer>
 

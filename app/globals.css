@@ -302,3 +302,51 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 /* Products float without artificial cast shadows. Preserve image lighting. */
 .ground-shadow { display: none !important; animation: none !important; }
 .shoe-stage .shoe-photo, .shoe-stage .shoe-focus, .shoe-stage .shoe-hover, .catalogue-art img { filter: none !important; box-shadow: none !important; }
+
+/* Restore the original centred ivory showroom without rolling back store functionality. */
+.ivory-showroom {
+  height: 100svh;
+  min-height: clamp(655px, 60vw, 910px);
+  touch-action: pan-y;
+  background: radial-gradient(ellipse at 48% 48%, #faf2e9, #f1e7dd 57%, #e4d8ca);
+}
+.ivory-wordmark {
+  position: absolute; left: 0; right: 0; top: 22%; text-align: center;
+  font-size: 17.4vw; line-height: .85; letter-spacing: -.058em;
+  font-weight: 900; color: #867765; white-space: nowrap; pointer-events: none;
+}
+.ivory-stage .shoe-focus { left: 28.5%; top: 35%; width: 49%; height: 49%; }
+.ivory-stage .shoe-enter { animation-duration: 680ms; }
+.ivory-turn { width: 100%; height: 100%; transform-origin: 52% 55%; animation: ivory-turn 7s ease-in-out infinite; }
+.ivory-turn[data-paused="true"] { animation-play-state: paused; }
+@keyframes ivory-turn {
+  0%, 100% { transform: perspective(1100px) translateY(0) rotateY(0deg); }
+  50% { transform: perspective(1100px) translateY(-2%) rotateY(45deg); }
+}
+.ivory-controls { position: absolute; z-index: 2; bottom: 8%; left: 4.65%; max-width: 28%; }
+.ivory-controls h1 { margin: 0 0 4px; font-size: clamp(22px, 2.5vw, 40px); font-weight: 500; letter-spacing: -.045em; }
+.ivory-controls p { margin: 4px 0; font-size: 14px; }
+.ivory-controls .media-note { font-size: 12px; }
+.ivory-controls .catalogue-navigation { align-items: center; margin-top: 10px; }
+.ivory-controls .catalogue-navigation button { min-width: 44px; min-height: 44px; }
+.ivory-controls .catalogue-navigation button:disabled { opacity: .42; cursor: default; }
+.ivory-motion { background: none; border: 0; border-bottom: 1px solid; padding: 6px 0 2px; font-size: 13px; }
+.ivory-product { grid-template-columns: minmax(0, 1.12fr) minmax(280px, .88fr); align-items: center; background: #f8f3ec; }
+.ivory-product-photo { margin: 0; align-self: stretch; min-height: 270px; display: grid; align-content: center; justify-items: center; }
+.ivory-product-photo img { width: 100%; max-height: 490px; object-fit: contain; }
+.ivory-product-photo figcaption { color: #5d5047; font-size: 13px; margin-top: 12px; }
+.ivory-product .product-order { margin-top: 20px; }
+@media (max-width: 699px) {
+  .ivory-showroom { height: 88svh; min-height: 570px; max-height: 760px; }
+  .ivory-wordmark { top: 25%; font-size: 18vw; }
+  .ivory-stage .shoe-focus { left: 9%; top: 34%; width: 82%; height: 37%; }
+  .ivory-controls { bottom: 4%; left: 6%; max-width: 88%; }
+  .ivory-controls h1 { font-size: 24px; }
+  .ivory-product { grid-template-columns: 1fr; gap: 22px; }
+  .ivory-product-photo { min-height: 190px; }
+  .ivory-product-photo img { max-height: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ivory-turn, .ivory-stage .shoe-enter { animation: none; }
+  .ivory-motion { display: none; }
+}
