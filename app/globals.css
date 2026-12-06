@@ -354,3 +354,71 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .ivory-turn, .ivory-stage .shoe-enter { animation: none; }
   .ivory-motion { display: none; }
 }
+
+/* A quieter showroom and a browseable, full-catalogue store. */
+.ivory-showroom .utilities button { min-width: 44px; min-height: 44px; }
+.ivory-showroom .utilities { gap: clamp(5px, 1.1vw, 18px); }
+.ivory-showroom .utilities svg { width: 23px; height: 23px; }
+.ivory-showroom .header nav { gap: clamp(26px, 3.5vw, 60px); }
+.ivory-controls { bottom: 5%; max-width: min(34%, 375px); }
+.ivory-controls h1 { font-weight: 600; }
+.ivory-controls .media-note { color: #5b4b3c; }
+.hero-controls-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hero-controls-row .catalogue-navigation { margin-top: 4px; gap: 4px; }
+.hero-controls-row .catalogue-navigation span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.ivory-motion { border: 0; min-height: 44px; padding: 0 4px; color: #554638; }
+.ivory-motion:hover { text-decoration: underline; text-underline-offset: 4px; }
+.showroom-browse { position: absolute; z-index: 2; right: 4.65%; bottom: 5%; display: inline-flex; align-items: center; gap: 9px; padding: 12px 0; min-height: 44px; font-size: 14px; font-weight: 600; }
+.showroom-browse:hover { text-decoration: underline; text-underline-offset: 4px; }
+.store-collection { scroll-margin-top: 12px; padding: clamp(34px, 6vw, 88px) max(5%, calc((100% - 1420px) / 2)); border-top: 1px solid #ded2c7; background: #f8f3ec; }
+.store-collection-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; }
+.store-kicker, .product-copy .store-kicker { margin: 0 0 9px; font-size: 11px; text-transform: uppercase; letter-spacing: .15em; font-weight: 700; color: #5b4b3c; }
+.store-collection h2 { font-size: clamp(32px, 5.2vw, 76px); letter-spacing: -.065em; line-height: .96; margin: 0; }
+.collection-count { margin: 14px 0 0; color: #5b4b3c; font-size: 14px; }
+.collection-filter { display: grid; gap: 6px; min-width: min(160px, 38vw); font-size: 14px; }
+.collection-filter select { font: inherit; min-height: 44px; color: inherit; background: transparent; border: 1px solid #a89a8a; padding: 0 10px; border-radius: 3px; }
+.collection-note { margin: 18px 0 12px; font-size: 13px; color: #5b4b3c; }
+.store-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; margin: 24px 0 0; list-style: none; gap: clamp(12px, 2vw, 28px); }
+.collection-note + .store-grid { margin-top: 12px; }
+.store-card { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0; }
+.store-card-photo { display: grid; place-items: center; aspect-ratio: 1.27; overflow: hidden; background: #efe6db; border: 1px solid transparent; border-radius: 3px; color: #5b4b3c; font-size: 13px; }
+.store-card[data-current="true"] .store-card-photo { border-color: #897561; }
+.store-card-photo img { width: 90%; height: 90%; object-fit: contain; transition: transform .28s ease; filter: none; }
+.store-card:hover .store-card-photo img { transform: scale(1.04); }
+.store-card-copy { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 11px 0 8px; }
+.store-card-text { display: grid; min-width: 0; gap: 5px; font-size: 14px; }
+.store-card-text strong { font-size: 15px; line-height: 1.2; }
+.store-card-text > span { color: #5b4b3c; }
+.store-card-price { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.collection-enquiry { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 34px; padding-top: 24px; border-top: 1px solid #d9ccbe; }
+.collection-enquiry h3 { margin: 0 0 4px; font-size: 19px; }
+.collection-enquiry p { margin: 0; color: #5b4b3c; font-size: 14px; }
+.collection-enquiry-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #8d7b68; border-radius: 3px; padding: 8px 13px; background: transparent; text-align: left; font-size: 14px; }
+.collection-enquiry-button:hover { background: #efe6db; }
+.ivory-product { padding-block: clamp(34px, 6vw, 90px); background: #f2e9de; }
+.ivory-product-photo { padding: 20px; background: #ebe0d3; border-radius: 3px; }
+.product-copy .store-detail-price { margin: 17px 0 8px; font-size: 22px; }
+.store-delivery { margin-top: 22px; padding: 14px 0; border-top: 1px solid #d6c8b8; font-size: 14px; }
+.store-delivery summary { cursor: pointer; }
+.store-delivery p { color: #5b4b3c; }
+.store-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.store-footer > span { font-weight: 900; letter-spacing: -.045em; }
+.store-footer nav { display: flex; gap: clamp(12px, 3vw, 28px); }
+@media (max-width: 1000px) { .store-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .store-card-copy { display: grid; } }
+@media (max-width: 699px) {
+  .ivory-showroom { min-height: 600px; }
+  .ivory-showroom .header { padding-inline: 5%; }
+  .ivory-showroom .utilities button { min-width: 38px; }
+  .ivory-stage .shoe-focus { top: 32%; }
+  .ivory-controls { bottom: 10%; max-width: 90%; }
+  .showroom-browse { right: 6%; bottom: 2%; }
+  .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .store-card-text strong { font-size: 14px; }
+  .store-card-text > span, .store-card-price { font-size: 13px; }
+  .store-collection-top { align-items: flex-end; }
+  .collection-filter { min-width: 0; width: min(128px, 36vw); }
+  .store-collection h2 { font-size: clamp(28px, 8vw, 44px); }
+  .ivory-product-photo { padding: 12px; }
+  .collection-enquiry { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .store-card-photo img { transition: none; } }

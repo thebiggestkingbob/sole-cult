@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { displayName, productImage, products, zar } from '@/data/products';
 import EnquiryForm from './enquiry-form';
-import CatalogueRail from './catalogue-rail';
 import type { Delivery } from './store-settings';
 
 type BagItem = { id: string; size: string; quantity: number };
@@ -84,7 +83,7 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
       if (panel || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.target instanceof HTMLElement && event.target !== document.body && !event.target.closest('.ivory-showroom')) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
       move(event.key === 'ArrowRight' ? 1 : -1);
@@ -104,6 +103,10 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
   const generalEnquiry = orderBase + encodeURIComponent(enquiryModel
     ? `Hello SOLE CULT, I’m interested in the ${enquiryModel} in your campaign. Could you confirm availability and pricing?`
     : 'Hello SOLE CULT, I’m looking for a pair you don’t currently list.');
+  function showDetails() {
+    details.current?.focus({ preventScroll: true });
+    details.current?.scrollIntoView({ block: 'start' });
+  }
   function openEnquiry(model = '') {
     setEnquiryModel(model);
     setPanel('enquiry');
@@ -135,7 +138,7 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
       <header className="header">
         <Link className="logo" href="/" aria-label="SOLE CULT home" onClick={() => choose(0, 1, '')}>SOLE CULT</Link>
         <nav aria-label="Main navigation">
-          <Link href="/" aria-current="page" onClick={() => choose(0, 1, '')}>Shop</Link>
+          <a href="#collection">Shop</a>
           <Link href="/about">About</Link>
         </nav>
         <div className="utilities">
@@ -151,8 +154,7 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
           aria-label={`View details for ${displayName(current)}`}
           onClick={() => {
             if (Date.now() - lastSwipe.current < 400) return;
-            details.current?.focus({ preventScroll: true });
-            details.current?.scrollIntoView({ block: 'start' });
+            showDetails();
           }}>
           {currentImage ? <img className="shoe-photo ivory-turn" data-paused={motionPaused} src={currentImage} alt={(current.media ? '' : 'Illustration of ') + displayName(current) + ' — ' + current.color} /> :
             <span className="photo-placeholder"><span>Photos coming soon</span></span>}
@@ -162,33 +164,64 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
         <div aria-live="polite">
           <h1>{displayName(current)}</h1>
           <p>{current.color}</p>
-          <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
+          <p><strong>{zar(current.price)}</strong></p>
           {currentImage && !current.media && <p className="media-note">Illustrative preview image</p>}
         </div>
-        <div className="catalogue-navigation" aria-label="Shoe navigation">
+        <div className="hero-controls-row"><div className="catalogue-navigation" aria-label="Shoe navigation">
           <button aria-label="Previous shoe" onClick={() => move(-1)} disabled={visibleProducts.length < 2}><ArrowLeft size={20} /></button>
           <span>{String(visibleProducts.findIndex(product => product.id === current.id) + 1).padStart(2, '0')} / {String(visibleProducts.length).padStart(2, '0')}</span>
           <button aria-label="Next shoe" onClick={() => move(1)} disabled={visibleProducts.length < 2}><ArrowRight size={20} /></button>
         </div>
         {currentImage && <button className="ivory-motion" onClick={() => setMotionPaused(paused => !paused)}>{motionPaused ? 'Resume motion' : 'Pause motion'}</button>}
+        </div>
+      </div>
+      <a className="showroom-browse" href="#collection">Browse the collection <ArrowDown size={16} aria-hidden="true" /></a>
+    </section>
+
+    <section className="store-collection" id="collection" aria-labelledby="collection-heading">
+      <div className="store-collection-top">
+        <div>
+          <p className="store-kicker">The collection</p>
+          <h2 id="collection-heading">Find your pair.</h2>
+          <p className="collection-count" role="status">{visibleProducts.length} {visibleProducts.length === 1 ? 'style' : 'styles'}</p>
+        </div>
+        <div className="collection-filter">
+          <label htmlFor="brand-select">Shop by brand</label>
+          <select id="brand-select" value={brand} onChange={event => choose(index, 1, event.target.value)}>
+            <option value="">All brands</option>
+            {brands.map(option => <option key={option}>{option}</option>)}
+          </select>
+        </div>
+      </div>
+      {showIllustrations && visibleProducts.some(product => !product.media && productImage(product, true)) &&
+        <p className="collection-note">Some images are illustrations. Enquire for actual photos and availability.</p>}
+      {visibleProducts.length ? <ul className="store-grid">
+        {visibleProducts.map(product => {
+          const image = productImage(product, showIllustrations);
+          return <li key={product.id}>
+            <button type="button" className="store-card" data-current={current.id === product.id}
+              aria-label={`View ${displayName(product)}, ${product.color}`}
+              onClick={() => {
+                const destination = products.indexOf(product);
+                choose(destination, destination < index ? -1 : 1);
+                showDetails();
+              }}>
+              <span className="store-card-photo">
+                {image ? <img src={image} alt="" loading="lazy" /> : <span>Photo coming soon</span>}
+              </span>
+              <span className="store-card-copy">
+                <span className="store-card-text"><strong>{displayName(product)}</strong><span>{product.color}</span></span>
+                <span className="store-card-price">{zar(product.price)}</span>
+              </span>
+            </button>
+          </li>;
+        })}
+      </ul> : emptyResults}
+      <div className="collection-enquiry">
+        <div><h3>Can’t find your pair?</h3><p>Send a photo or a product link.</p></div>
+        <button type="button" className="collection-enquiry-button" onClick={() => openEnquiry()}>Enquire about a pair <ArrowRight size={16} aria-hidden="true" /></button>
       </div>
     </section>
-
-    <section className="brand-bar" aria-label="Shop by brand">
-      <label>Shop by brand
-        <select value={brand} onChange={event => choose(index, 1, event.target.value)}>
-          <option value="">All brands</option>
-          {brands.map(option => <option key={option}>{option}</option>)}
-        </select>
-      </label>
-      <button type="button" className="whatsapp" onClick={() => openEnquiry()}>Can’t find your pair?</button>
-    </section>
-
-    {visibleProducts.length ? <CatalogueRail products={visibleProducts} showIllustrations={showIllustrations} selected={current.id}
-      onSelect={id => {
-        const destination = products.findIndex(product => product.id === id);
-        if (destination >= 0) choose(destination, destination < index ? -1 : 1);
-      }} /> : emptyResults}
 
     <section className="product-section ivory-product" id="details" ref={details} tabIndex={-1} aria-label="Product details">
       <figure className="ivory-product-photo">
@@ -198,11 +231,11 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
       </figure>
       <div className="ivory-product-details">
       <div className="product-copy">
+        <p className="store-kicker">{current.brand}</p>
         <h2>{displayName(current)}</h2>
         <p>{current.color}</p>
-        <p><strong>{zar(current.price)}</strong> · {deliveryText}</p>
-        <p className="media-note">{deliveryNote}</p>
-        {!current.media && <p>{currentImage ? 'Illustrative preview image. Enquire about this pair for verified photos and availability.' : 'Photos coming soon. Enquire about this pair for photos and availability.'}</p>}
+        <p className="store-detail-price"><strong>{zar(current.price)}</strong></p>
+        {!current.media && <p className="media-note">Enquire for actual photos and availability.</p>}
       </div>
       <div className="product-order">
         <fieldset>
@@ -220,12 +253,16 @@ export default function Shop({ delivery, acceptsEnquiries, showIllustrations }: 
           });
           setPanel('bag');
         }}>Add to bag</button>}
-        <a className="whatsapp" href={orderBase + encodeURIComponent(orderMessage)} target="_blank" rel="noreferrer">{current.media ? 'Order on WhatsApp' : 'Enquire about this pair on WhatsApp'}</a>
+        <a className="whatsapp" href={orderBase + encodeURIComponent(orderMessage)} target="_blank" rel="noreferrer">{current.media ? 'Order on WhatsApp' : 'Enquire on WhatsApp'}</a>
+        <details className="store-delivery"><summary>{deliveryText}</summary><p>{deliveryNote}</p></details>
       </div>
       </div>
     </section>
 
-    <footer className="site-footer"><Link href="/drops">Drops</Link></footer>
+    <footer className="site-footer store-footer">
+      <span>SOLE CULT</span>
+      <nav aria-label="Footer navigation"><a href="#collection">Shop</a><Link href="/drops">Drops</Link><Link href="/about">About</Link></nav>
+    </footer>
 
     <dialog className="commerce-panel" ref={dialog} aria-labelledby="panel-title" onClose={() => setPanel(null)}>
       <div className="panel-header">
